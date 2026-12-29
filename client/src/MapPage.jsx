@@ -113,7 +113,7 @@ function Explorer({city,change,mapped,summary}){
           {['Air','Water'].map(m=><button key={m} aria-pressed={medium===m} onClick={()=>{select(null);water.choose(null);setMedium(m)}}>
             {m==='Air'?<Wind size={15}/>:<Droplet size={15}/>}{m}</button>)}
         </div>
-        {wet?<span>Historical samples</span>:<div role="group" aria-label="Air data source">
+        {wet?<span>{city==='Delhi'?'Annual statistics':'Historical samples'}</span>:<div role="group" aria-label="Air data source">
           {['Historical','Live'].map(label=><button key={label} aria-pressed={mode===label} onClick={()=>{select(null);setMode(label)}}>{label}</button>)}
         </div>}
       </div>

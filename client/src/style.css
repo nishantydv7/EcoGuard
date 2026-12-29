@@ -100,8 +100,8 @@ aside>*{flex-shrink:0}
 .layer input{width:auto;accent-color:var(--green)}
 .layer label{cursor:pointer;font-weight:600}
 .layer div{margin-top:5px;font-size:12px}
-.incident{background:#12628a;color:white;border:2px solid white;box-shadow:var(--shadow);border-radius:8px;text-align:center;line-height:26px;font-weight:bold}
-.incident.active{background:#763da0}
+.leaflet-marker-icon.incident{background:#12628a;color:white;border:2px solid white;box-shadow:var(--shadow);border-radius:8px;text-align:center;line-height:26px;font-weight:bold}
+.leaflet-marker-icon.incident.active{background:#763da0}
 @media(max-width:760px){.layer{top:12px;right:63px}}
 @media(min-width:951px) and (max-width:1100px){nav{gap:10px;font-size:13px}}
 

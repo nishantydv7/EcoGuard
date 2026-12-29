@@ -32,7 +32,7 @@ export default function AirProfile({station,date,air,back,preview}){
         const {name,value,label,description,explanation}=describeAir(key,row);
         return <ReadingCard key={key} name={name} value={value} label={label}
           color={key==='AQI'?colors[category(row)]:null} context={station.place+' · '+date}>
-          <p>{description}</p>{key!=='AQI'&&<p>{row.coverage[key]} of 24 hours represented. {row.partial?.[key]&&<>Observed hours only: {row.partial[key].observedMean} {key==='CO'?'mg/m³':'µg/m³'} · excluded from AQI.</>}</p>}<p>{explanation}</p>
+          <p>{description}</p>{key!=='AQI'&&<p>{row.coverage[key]} of 24 hours represented. {Number.isFinite(row.partial?.[key]?.observedMean)&&<>Observed hours only: {Number(row.partial[key].observedMean.toFixed(2))} {key==='CO'?'mg/m³':'µg/m³'} · excluded from AQI.</>}</p>}<p>{explanation}</p>
           <a href={aqiSource} target="_blank" rel="noreferrer">CPCB · AQI reference ↗</a>
         </ReadingCard>;
       })}

@@ -1,5 +1,6 @@
 import {publicSummaries} from "./placeSummaries.js";
 import {liveAir} from "./liveAir.js";
+import {demoMedia} from './demoMedia.js';
 import {waterRouter} from "./water.js";
 import {resourceRouter} from "./resources.js";
 import {reportAnalytics} from "./reportStats.js";
@@ -37,6 +38,7 @@ if (production) app.use('/api', (req, res, next) => {
 
 const accounts = await citizens(storage,process.env.SESSION_SECRET);
 app.use('/api',accounts);
+app.get('/api/demo-media/:id.mp4',demoMedia(storage.db));
 app.get("/api/analytics/reports",reportAnalytics(storage.db,process.env.DEMO_REPORT_IDS));
 app.get("/api/air/live",liveAir());
 app.use("/api/water",waterRouter(storage.db));

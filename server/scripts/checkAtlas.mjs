@@ -45,9 +45,21 @@ try{
       await compare('analytics/weather?year='+year);
       await compare('analytics/air?from='+year+'-01-01&to='+year+'-12-31');
     }
-    const water=await compare('water/summary');
-    for(const date of water.dates)await compare('water/samples?date='+date);
-    if(city==='Delhi')assert.equal((await get('atlas','water/annual')).items.length,32);
+    const water=await get('atlas','water/summary');
+    if(city==='Delhi'){
+      const all=(await get('atlas','water/annual')).items;
+      assert.equal(all.length,32);
+      assert.equal(water.count,32);
+      for(const date of water.dates){
+        const year=await get('atlas','water/samples?date='+date);
+        assert.equal(year.annual,true);
+        assert.equal(year.items.length,all.filter(r=>r.year===date).length);
+        for(const item of year.items){
+          const original=all.find(r=>r.location===item.location&&r.year===date);
+          for(const key of Object.keys(original))assert.deepEqual(item[key],original[key]);
+        }
+      }
+    }else for(const date of water.dates)await compare('water/samples?date='+date);
     console.log(city,count,stations.length,water.count,'verified');
   }
 }catch(e){console.error(e.name,e.code,e.name==='AssertionError'?e.message.slice(0,110):'');process.exitCode=1}

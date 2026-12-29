@@ -37,6 +37,7 @@ try{
     const days=JSON.parse(gunzipSync(readFileSync(new URL('../data/prepared/open/'+city+'/weather.json.gz',import.meta.url))));
     assert(days.length && days.every(d=>d.city===city&&d.source&&/^20\d\d-\d\d-\d\d$/.test(d.date)));
     weather.push(...days);
+    if(city==='Delhi')continue; // Annual NWMP only; do not restore retired samples.
     const {samples,units}=localWater(city);
     samples.forEach((sample,order)=>water.push({city,date:sample.date,id:sample.id,order,units,sample}));
     console.log(city,days.length,samples.length);

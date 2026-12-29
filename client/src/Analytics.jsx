@@ -1,3 +1,4 @@
+import AnnualWater from './AnnualWater';
 import CityHeader from './CityHeader';
 import {oxygenPattern,assess} from './waterCriteria';
 import {useWater,reference as waterReference} from './Water';
@@ -216,7 +217,7 @@ function Overview({stations,summary}){
     {state||<Snapshot data={data}/>}
     <Brief item={data?.insight}/>
     <section>
-      <div className="ends trend-heading"><h2>Monthly air quality</h2><small>Calculated AQI</small></div>
+      <div className="ends trend-heading"><h2>Monthly Air Quality Summary</h2><small>Calculated AQI</small></div>
       {data&&<Change data={data}/>}
       {data&&<Confidence data={data}/>}
       {!state&&!data?.summary.AQI.n&&<p>No AQI readings for this period.</p>}
@@ -369,12 +370,14 @@ function WeatherPeriod({city,range,simple}){
 }
 
 function Water({city,simple}){
-  const {result,change,retry}=useWater(true,city);
+  const water=useWater(true,city);
+  const {result,change,retry}=water;
   const [metric,pick]=useState('DO');
   const lake=city==='Bengaluru';
   const labels={DO:'Dissolved oxygen',BOD:'Biochemical oxygen demand',COD:'Chemical oxygen demand',pH:'Acidity / alkalinity'};
-  if(!result)return <p role="status">Loading laboratory samples…</p>;
-  if(result.error)return <p role="alert">{city} samples unavailable. <button onClick={retry}>Retry</button></p>;
+  if(!result)return <p role="status">Loading water records…</p>;
+  if(result.error)return <p role="alert">{city} water records unavailable. <button onClick={retry}>Retry</button></p>;
+  if(result.annual)return <AnnualWater water={water} analytics simple={simple}/>;
   const {date,dates,items,units}=result;
   const rows=items.map(site=>({site,reading:site.readings[metric],pair:oxygenPattern(result,site.id,date)}));
   const paired=rows.filter(r=>r.pair);

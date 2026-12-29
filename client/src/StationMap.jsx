@@ -86,6 +86,6 @@ export default function StationMap({city='Delhi',range,live,water,nature,station
       <button title="Zoom out" onClick={()=>api.current.map.zoomOut()}><Minus/></button>
       <button title={nature?'Fit visible places':'Fit all stations'} onClick={()=>{select?.(null);nature?.choose(null);live?.choose(null);water?.choose(null);(api.current.fitNature||api.current.fitLive||api.current.fitWater||api.current.reset)()}}><Scan size={21}/></button>
     </div>
-    <div className={water?'legend water-key':'legend'}>{nature?<Trees size={17}/>:water?<Droplet size={17}/>:<RadioTower size={17}/>}{nature?'Nature Explorer':water?(city==='Delhi'?'DPCC':'KSPCB')+' · Water samples':live?'CPCB · '+(live.data?.status||'Checking…'):failed?'Basemap unavailable':(metric==='AQI'?'Calculated AQI':metric)+' · '+range?.map(d=>d.slice(0,4)).join('–')}{(nature||water||live)&&failed?' · Map offline':''}</div>
+    <div className={water?'legend water-key':'legend'}>{nature?<Trees size={17}/>:water?<Droplet size={17}/>:<RadioTower size={17}/>}{nature?'Nature Explorer':water?(city==='Delhi'?'OGD · Annual water':'KSPCB · Water samples'):live?'CPCB · '+(live.data?.status||'Checking…'):failed?'Basemap unavailable':(metric==='AQI'?'Calculated AQI':metric)+' · '+range?.map(d=>d.slice(0,4)).join('–')}{(nature||water||live)&&failed?' · Map offline':''}</div>
   </div>
 }

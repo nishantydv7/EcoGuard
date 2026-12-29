@@ -1,3 +1,4 @@
+import AnnualWater from './AnnualWater';
 import MapFilters from './MapFilters';
 import ReadingCard from "./ReadingCard";
 import Sources from "./Sources";
@@ -143,13 +144,13 @@ function Profile({station,collection,back}){
 
 export function WaterPanel({water}){
   const {result,active,choose,change,retry}=water;
-  if(!result)return <p className="water" role="status">Loading water samples…</p>;
-  if(result.error)return <p className="water" role="alert">Water samples unavailable. <button onClick={retry}>Retry</button></p>;
+  if(!result)return <p className="water" role="status">Loading water records…</p>;
+  if(result.error)return <p className="water" role="alert">Water records unavailable. <button onClick={retry}>Retry</button></p>;
+  if(result.annual)return <AnnualWater water={water}/>;
   const {items,dates,date}=result;
   return <div className="water">
     <small><Droplet size={16}/>{water.city==='Delhi'?'DPCC':'KSPCB · Lake pilot'} · Historical, not live</small>
     <h2>{water.city==='Delhi'?'Yamuna water quality':'Bengaluru lake water quality'}</h2>
-    {water.city==="Delhi"&&<AnnualRiver/>}
     <MapFilters description={format(date)}>
     <label>Year<select value={date.slice(0,4)} onChange={e=>change(dates.find(d=>d.startsWith(e.target.value)))}>{Array.from({length:9},(_,i)=>2025-i).map(y=><option key={y} value={y} disabled={!dates.some(d=>d.startsWith(String(y)))}>{y}{dates.some(d=>d.startsWith(String(y)))?' · Available':' · Unavailable'}</option>)}</select></label>
     <p>Collection: {dates.length} {date.length===7?'sampling months':'sampling dates'} · {format(dates.at(-1))} – {format(dates[0])}</p>
@@ -178,31 +179,4 @@ function CombinedInsights({station,collection}){
     <a href={station.agency?reference:station.url} target="_blank" rel="noreferrer">{station.agency?"CPCB":"DPCC"} · Class C limits ↗</a>
     {' · '}<a href="https://www.epa.gov/caddis/dissolved-oxygen" target="_blank" rel="noreferrer">US EPA · Oxygen stress ↗</a>
   </section>;
-}
-
-
-function AnnualRiver(){
-  const [rows,set]=useState(null);
-  const [year,choose]=useState('');
-  async function load(e){
-    if(!e.currentTarget.open||rows)return;
-    try{
-      const res=await fetch('/api/water/annual?city=Delhi');
-      if(!res.ok)throw Error();
-      const {items}=await res.json();
-      set(items);choose(items[0]?.year||'');
-    }catch{set([])}
-  }
-  return <details className="map-help" onToggle={load}>
-    <summary>Annual Yamuna statistics · 2021–2025</summary>
-    {!rows?'Loading…':!rows.length?'Annual records unavailable.':<>
-      <p><a href={rows[0].source} target="_blank" rel="noreferrer">NWMP via OGD India</a> · Annual summaries, not individual samples. Only reported locations shown.</p>
-      <label>Reporting year<select value={year} onChange={e=>choose(e.target.value)}>
-        {[...new Set(rows.map(r=>r.year))].map(y=><option key={y}>{y}</option>)}
-      </select></label>
-      {rows.filter(r=>r.year===year).map(r=><p key={r.location}><strong>{r.location}</strong><br/>
-        DO min/max: {r.doMin??'—'} / {r.doMax??'—'} mg/L · BOD mean: {r.bodMean??'—'} mg/L<br/>
-        Fecal coliform mean: {r.fecalMean??'—'} MPN/100 mL</p>)}
-    </>}
-  </details>;
 }

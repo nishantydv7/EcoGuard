@@ -39,3 +39,24 @@
 html[data-theme=dark] .citizen :is(.submission-grid a,.submission-list article,.submission-list section,.incident button){background:#16392f;color:#ecfff7;border-color:#4a786a}
 html[data-theme=dark] .citizen :is(.submission-grid svg,.submission-list svg,.submission-list small){color:#9bf5d8}
 .incident-pin::after{content:"";display:block;width:18px;height:18px;border:3px solid white;border-radius:50% 50% 0 50%;background:#086349;transform:rotate(45deg);box-shadow:0 2px 5px #0007}
+.citizen{--paper:#fff;--ink:#143d31;--soft:#eaf8f1;--accent:#07634b;--stroke:#8cb4a7;--warn:#92460a;--warm:#fff5e3}
+html[data-theme=dark] .citizen{--paper:#142e27;--ink:#effff7;--soft:#193f34;--accent:#99f2d1;--stroke:#608b7b;--warn:#ffd18a;--warm:#392c1c}
+.page.citizen :is(form,.share){color:var(--ink);background:var(--paper);border-color:var(--stroke);min-width:0}
+.page.citizen :is(form,.share) :is(label,p,small,legend,summary,[role=status]){color:var(--ink)}
+.page.citizen form :is(input,select,textarea){background:var(--paper);color:var(--ink);border-color:var(--stroke);min-width:0;max-width:100%}
+.page.citizen form :is(a,.share-jump){color:var(--accent)}
+.page.citizen form fieldset.incident{color:var(--ink);background:var(--soft);border:1px solid var(--stroke);min-inline-size:0}
+.page.citizen form .incident>button{background:var(--paper);color:var(--accent);border-color:var(--stroke);font-weight:600}
+.page.citizen form .incident>button:disabled{opacity:.65}
+.page.citizen form .primary{background:#086349;color:white}
+.page.citizen [role=alert]{color:var(--warn)}
+.page.citizen .submission-grid a{position:relative;align-content:start;border:1px solid var(--stroke);background:var(--soft);color:var(--ink);padding:14px;gap:6px;min-height:0;line-height:1.3}
+.page.citizen .submission-grid a:first-child{background:var(--warm);border-color:var(--warn)}
+.page.citizen .submission-grid a svg{color:var(--accent)}
+.page.citizen .submission-grid a:first-child svg{color:var(--warn)}
+.page.citizen .submission-grid svg:last-child{position:absolute;right:12px;top:14px}
+.page.citizen .submission-grid small{font:400 13px/1.4 system-ui;letter-spacing:normal;color:inherit;text-transform:none}
+.page.citizen .submission-list section{border-inline-start:4px solid var(--warn)}
+.page.citizen .submission-list article{border-inline-start:4px solid var(--accent)}
+.page.citizen :is(form,.submission-grid) :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:430px){.page.citizen form,.page.citizen .share{padding:12px}.page.citizen .submission-grid a{padding:11px;font-size:14px}}

@@ -40,15 +40,15 @@ export function describeAir(key,row){
   const missing=!Number.isFinite(number);
   if(key==='AQI'){
     const outside=!missing&&(number<0||number>500);
-    return {name,description,value:missing?'Unavailable':number,
-      label:missing?'Missing':(row.AQI_Bucket||'Category unavailable')+(outside?' · Outside scale':''),
+    return {name,description,value:missing?'Data unavailable':number,
+      label:missing?null:(row.AQI_Bucket||'Category unavailable')+(outside?' · Outside scale':''),
       explanation:missing?'No numeric AQI could be calculated. Missing does not mean clean air.':
         (outside?'This source value is outside CPCB’s 0–500 scale. It was not capped. ':'')+
         'Calculated from eligible pollutant sub-indices, not reported by CPCB.'};
   }
   const co=key==='CO';
-  return {name,description,value:missing?'Unavailable':number+(co?' mg/m³':' µg/m³'),
-    label:missing?'Missing':'Not classified',
+  return {name,description,value:missing?'Data unavailable':(number!==0&&Math.abs(number)<0.01?number.toPrecision(2):Number(number.toFixed(2)))+(co?' mg/m³':' µg/m³'),
+    label:null,
     explanation:'OpenAQ · '+(co?'milligrams':'micrograms')+' per cubic metre. CPCB uses '+(hours===8?'an ':'a ')+hours+'-hour average for this AQI sub-index. '+
       (missing?'No concentration was recorded.':'This concentration is not a separate safety rating.')};
 }

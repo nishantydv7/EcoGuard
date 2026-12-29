@@ -37,7 +37,7 @@ export default function Pages({page}){
     <footer className="home-footer">
       <strong>EcoGuard</strong><a href="#home" onClick={()=>window.scrollTo(0,0)}>Back to top ↑</a>
       <details><summary>About &amp; data sources</summary>
-        Independent portfolio prototype, not a government service. Historical air: OpenAQ, CPCB methodology. Live pollutants: CPCB via data.gov.in. Water: DPCC and KSPCB via OpenCity. Weather: Open-Meteo. Maps: OpenStreetMap. See each view for dates, gaps and attribution.
+        Independent portfolio prototype, not a government service. Historical air: OpenAQ, CPCB methodology. Live pollutants: CPCB via data.gov.in. Water: NWMP via OGD India and KSPCB via OpenCity. Weather: Open-Meteo. Maps: OpenStreetMap. See each view for dates, gaps and attribution.
       </details>
       <span>Delhi &amp; Bengaluru · Local portfolio pilot</span>
     </footer>

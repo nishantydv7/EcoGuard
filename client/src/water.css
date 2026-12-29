@@ -48,3 +48,9 @@
 .live-profile .live-back,.live-profile .water-note button{min-height:44px;text-decoration:underline}
 .live-profile article small{display:block;margin-bottom:12px;color:#516774;font-weight:400}
 .live-pin{background:#435d70}
+.annual-water{overflow-wrap:anywhere;line-height:1.5}
+.annual-water :is(select,label){max-width:100%;min-width:0}
+.annual-water select{font:inherit;padding:7px;border-radius:9px}
+.annual-water .ends{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.annual-water p{margin:10px 0}
+.annual-water a{text-decoration:underline;color:inherit}

@@ -1,5 +1,5 @@
 import ReportLocation from './ReportLocation';
-import {Leaf,TriangleAlert,Camera} from 'lucide-react';
+import {Leaf,TriangleAlert,Camera,ArrowUpRight} from 'lucide-react';
 import {request} from "./request";
 export {request};
 import {Contributions,Share} from "./Community";
@@ -71,8 +71,8 @@ export default function Citizen({page,account,refresh}){
           <a href="#reports">← My Contributions</a>
           {!places?'Loading places…':places.length?<Share expanded places={places} onSubmitted={()=>reload(n=>n+1)}/>:<p role="alert">Place list unavailable. Refresh to retry.</p>}
         </div>:<div className="submission-grid">
-          <a href="#report"><TriangleAlert/>Report an Issue</a>
-          <a href="#share"><Camera/>Share a Contribution</a>
+          <a href="#report"><TriangleAlert/><strong>Report an Issue</strong><small>Flag waste or dumping in Delhi.</small><ArrowUpRight size={16}/></a>
+          <a href="#share"><Camera/><strong>Share a Contribution</strong><small>Share your conservation work.</small><ArrowUpRight size={16}/></a>
         </div>}
         <div className="submission-tabs" role="group" aria-label="My submissions">
           {['Contributions','Reports'].map(label=><button key={label} aria-pressed={tab===label} onClick={()=>setTab(label)}>{label}</button>)}

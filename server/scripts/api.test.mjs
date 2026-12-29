@@ -241,13 +241,14 @@ test('air display retains archive categories, scale anomalies and neutral pollut
   assert.equal(describeAir('AQI',row).value,555);
   assert.equal(describeAir('AQI',row).label,'Severe · Outside scale');
   assert.equal(describeAir('AQI',{AQI:500,AQI_Bucket:'Severe'}).label,'Severe');
-  assert.equal(describeAir('AQI',{AQI:null,AQI_Bucket:'Good'}).label,'Missing');
+  assert.equal(describeAir('AQI',{AQI:null,AQI_Bucket:'Good'}).label,null);
   assert.equal(describeAir('AQI',{AQI:40}).label,'Category unavailable');
   for(const key of Object.keys(airMetrics).filter(k=>k!=='AQI')){
     const result=describeAir(key,{[key]:999});
-    assert.equal(result.label,'Not classified');
+    assert.equal(result.label,null);
     assert.match(result.explanation,['CO','O3'].includes(key)?/8-hour/:/24-hour/);
-    assert.equal(describeAir(key,{[key]:null}).label,'Missing');
+    assert.equal(describeAir(key,{[key]:null}).label,null);
+    assert.equal(describeAir(key,{[key]:null}).value,'Data unavailable');
   }
   assert.equal(describeAir('CO',{CO:0}).value,'0 mg/m³');
   assert.equal(describeAir('PM10',row).value,'461.17 µg/m³');
@@ -487,6 +488,10 @@ test('community cards enrich the same 40 simulated activities without renaming p
   const {demoPeople,examples}=await import('../../client/src/demoPeople.js');
   const activities=examples.filter(r=>r.type==='Contribution'||r.type==='Issue');
   assert.equal(activities.length,40);
+  const clips=activities.filter(r=>r.video);
+  assert.deepEqual(clips.map(r=>r.video).sort(),['litter-report','nanaji','tree-care']);
+  assert.equal(clips.find(r=>r.video==='nanaji').author.name,'Pragati');
+  assert.equal(clips.filter(r=>r.type==='Issue')[0].video,'litter-report');
   assert.equal(new Set(activities.map(r=>r.title)).size,40);
   assert.ok(activities.every(r=>r.demo&&r.status&&r.scene&&r.detail&&r.area&&r.date&&demoPeople.includes(r.author)));
   assert.ok(demoPeople.every(p=>!p.name.startsWith('Demo ')&&examples.some(r=>r.author===p)));

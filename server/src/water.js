@@ -70,7 +70,20 @@ export function waterRouter(db){
     const city=req.query.city??'Delhi';
     if(!['Delhi','Bengaluru'].includes(city))return res.status(400).json({error:'Unsupported city'});
     try{
-      if(db){
+      if(db&&city==='Delhi'){
+        const [rows,sites]=await Promise.all([
+          db.collection('yamunaAnnual').find({city},{projection:{_id:0}}).sort({year:-1,location:1}).toArray(),
+          db.collection('yamunaMapSites').find().toArray()
+        ]);
+        const pins=new Map(sites.map(s=>[s._id,s]));
+        const samples=rows.map(row=>{
+          const pin=pins.get(row.location);
+          return {...row,date:row.year,id:row.location,name:row.location.replace(/^River Yamuna at /,''),
+            position:pin?.position??null,reference:pin?.reference,mapName:pin?.name};
+        });
+        if(samples.length)res.locals.water={annual:true,samples,units:rows[0].units,
+          dates:[...new Set(rows.map(r=>r.year))]};
+      }else if(db){
         const rows=await db.collection('historicalWater').find({city}).sort({order:1}).toArray();
         if(rows.length)res.locals.water={samples:rows.map(r=>r.sample),units:rows[0].units,
           dates:[...new Set(rows.map(r=>r.date))].sort().reverse()};
@@ -81,7 +94,7 @@ export function waterRouter(db){
   });
   router.get('/summary',(req,res)=>{
     const {dates,units,samples}=res.locals.water;
-    res.json({source:(req.query.city??'Delhi')==='Delhi'?'DPCC Water Laboratory':'KSPCB via OpenCity',dates,units,count:samples.length});
+    res.json({source:res.locals.water.annual?'NWMP via OGD India · Annual':(req.query.city??'Delhi')==='Delhi'?'DPCC Water Laboratory':'KSPCB via OpenCity',dates,units,count:samples.length});
   });
   router.get('/samples',(req,res)=>{
     const {dates,units,samples}=res.locals.water;
@@ -91,7 +104,10 @@ export function waterRouter(db){
     if(stationId!==undefined&&!samples.some(s=>s.id===stationId))
       return res.status(404).json({error:'Unknown water station.'});
     const result={date,units,items:samples.filter(s=>s.date===date&&(!stationId||s.id===stationId))};
-    if(!stationId)result.insight=insight(req.query.city??'Delhi','Water',date,result);
+    if(res.locals.water.annual){
+      result.annual=true;
+      result.missing=[...new Set(samples.map(s=>s.name))].filter(name=>!samples.some(s=>s.date===date&&s.name===name));
+    }else if(!stationId)result.insight=insight(req.query.city??'Delhi','Water',date,result);
     res.json(result);
   });
   return router;

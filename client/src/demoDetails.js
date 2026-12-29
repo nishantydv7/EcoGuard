@@ -18,9 +18,7 @@ const contributions={
   'Geetha/Puttenahalli Lake · JP Nagar':['Let birds find their own food','Our illustrated handout pairs quiet viewing tips with a reminder to take leftovers home. It was shared with walkers rather than posted on trees.','Handout shared','birds'],
   'Kabir/Yamuna River':['Where does a street drain lead?','The leaflet traces a wrapper from the kerb to a drain and on to a waterway. Neighbours reviewed the Hindi and English wording before distribution.','Leaflet reviewed','paper'],
   'Arun/Turahalli Forest':['Respect the forest boundary','Our group replaced an informal trail suggestion with a reminder to check official access notices. We planned the discussion outside the reserve.','Route revised','park'],
-  'Prakash/Malleshwaram':['Mapping shade on the school route','We walked the same street at two times of day and marked shaded stretches on a paper map. The group flagged exposed stops for later discussion.','Map drafted','tree'],
   'Prakash/Lalbagh Botanical Garden':['Recognise a tree by its crown','We compared silhouettes from the path with garden labels, leaving branches untouched. Uncertain sketches were marked for review.','Sketchbook shared','tree'],
-  'Pragati/Neela Hauz':['How a wetland slows water','I traced the planted beds from the path and drew arrows to explain how vegetation can slow runoff. A teacher added the sketch to the class display.','Display completed','lake']
 };
 const reports={
   Khushi:['Picnic plates beside a sprinkler','A grounds team would need to check the sprinkler before its next cycle and collect the plates without damaging the lawn.','Cleanup requested','park'],
@@ -36,7 +34,6 @@ const reports={
   Rohan:['Overflow at a busy crossing','Waste was falling into the crossing approach. In this example the bin was emptied and the collection schedule was flagged for review.','Bin emptied','overflow'],
   Manoj:['Glass on the lakeside approach','Fragments were scattered near a bend used by walkers and dogs. I marked the approach on the report and requested a supervised sweep.','Cleanup requested','lake'],
   Ravi:['Discarded tyres along a service road','Rainwater had collected inside two tyres. I asked for a dedicated tyre collection rather than trying to move them into traffic.','Pickup requested','street'],
-  Asha:['Cups scattered across the park gate','A breeze was carrying empty cups towards a planted bed. In this scenario the grounds crew cleared the path and checked the nearest bin.','Path cleared','litter'],
   Sunita:['Smoke from a roadside leaf pile','I moved away from the smoke and alerted the local response team. The report asks for separate collection of leaf waste after the site is safe.','Response requested','tree'],
   Geetha:['Mattress blocking the collection bay','The item left little room for the collection cart. A bulky-waste pickup was requested with directions from the public entrance.','Bulky pickup requested','street'],
   Kabir:['Cartons across the walking route','A dry stack had tipped into the walkway. In this example the cartons were flattened and taken to a recycling collection point.','Walkway cleared','cartons'],
@@ -47,6 +44,21 @@ const reports={
 
 export function demoDetails(name,area,type){
   if(type==='Visitor review')return {};
+  if(type==='Contribution'&&name==='Pragati')return {
+    title:'Nanaji’s Tree',video:'nanaji',scene:'tree',status:'Memory shared',
+    text:'ये पेड़ मेरे नानाजी ने लगाया था। इसकी हर शाखा से मेरी खूबसूरत यादें जुड़ी हैं। 🌳💚',
+    detail:'A family memory about caring for a tree across generations.'
+  };
+  if(type==='Contribution'&&name==='Prakash'&&area==='Malleshwaram')return {
+    title:'Tree Care Selfie',video:'tree-care',scene:'tree',status:'Tree care shared',
+    text:'Checking in on a neighbourhood tree with our residents’ group.',
+    detail:'We check the soil before watering and keep the base of the trunk clear.'
+  };
+  if(type==='Issue'&&name==='Asha')return {
+    title:'Litter Issue Report',video:'litter-report',scene:'litter',status:'Cleanup requested',
+    text:'Loose litter at the park entrance could blow into nearby planting beds.',
+    detail:'I asked the grounds team to collect it and check the nearest bin.'
+  };
   const [title,detail,status,scene]=type==='Issue'?reports[name]:contributions[name+'/'+area];
   return {title,detail,status,scene};
 }
