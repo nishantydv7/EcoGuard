@@ -1,3 +1,4 @@
+import {registerPull} from './PullRefresh';
 import AnnualWater from './AnnualWater';
 import CityHeader from './CityHeader';
 import {oxygenPattern,assess} from './waterCriteria';
@@ -17,12 +18,15 @@ function useStats(url){
   const [attempt,retry]=useState(0);
   useEffect(()=>{
     const controller=new AbortController();
-    fetch('/api/'+path,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])})
+    const load=()=>fetch('/api/'+path,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])})
       .then(async r=>{
         const data=await r.json();
         if(!controller.signal.aborted)set({path,attempt,...(r.ok?{data}:{error:data.error})});
-      }).catch(()=>{if(!controller.signal.aborted)set({path,attempt,error:'Could not load data.'})});
-    return ()=>controller.abort();
+        if(!r.ok)throw Error();
+      });
+    const remove=registerPull(load);
+    load().catch(()=>{if(!controller.signal.aborted)set({path,attempt,error:'Could not load data.'})});
+    return ()=>{remove();controller.abort()};
   },[path,attempt]);
   if(response.path!==path||response.attempt!==attempt)return [null,<p role="status">Loading data…</p>];
   return [response.data,response.error&&<p role="alert">{response.error} <button onClick={()=>retry(attempt+1)}>Retry</button></p>];

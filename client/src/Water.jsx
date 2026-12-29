@@ -1,3 +1,4 @@
+import {registerPull} from './PullRefresh';
 import AnnualWater from './AnnualWater';
 import MapFilters from './MapFilters';
 import ReadingCard from "./ReadingCard";
@@ -28,8 +29,8 @@ export function useWater(enabled,city){
   useEffect(()=>{
     if(!enabled)return;
     const controller=new AbortController();
-    const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(12000)]);
     async function get(path){
+      const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(12000)]);
       const res=await fetch('/api/water/'+path+(path.includes('?')?'&':'?')+'city='+city,{signal});
       if(!res.ok)throw Error();
       return res.json();
@@ -39,8 +40,9 @@ export function useWater(enabled,city){
       const data=await get('samples?date='+(date||dates[0]));
       if(!controller.signal.aborted)set({...data,dates});
     }
+    const remove=registerPull(load);
     load().catch(()=>{if(!controller.signal.aborted)set({error:true})});
-    return ()=>controller.abort();
+    return ()=>{remove();controller.abort()};
   },[enabled,date,attempt,city]);
   function change(value){set(null);choose(null);setDate(value)}
   return {city,result,active,choose,change,retry:()=>{set(null);retry(n=>n+1)}};

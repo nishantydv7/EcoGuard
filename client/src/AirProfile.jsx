@@ -5,7 +5,7 @@ import {category,colors} from './history';
 import ReadingCard from './ReadingCard';
 import Sources from './Sources';
 
-export default function AirProfile({station,date,air,back,preview}){
+export default function AirProfile({summary,station,date,air,back,preview}){
   const heading=useRef(null);
   const row=air?.get(station.id);
   useEffect(()=>{
@@ -29,10 +29,10 @@ export default function AirProfile({station,date,air,back,preview}){
       <p><b>Observation date: {date}</b><br/>Historical · Calculated AQI</p>
       <p>IST day ending midnight · CO and ozone: final 8 hours. Not an official reported index. {row.reason}</p>
       {Object.keys(airMetrics).map(key=>{
-        const {name,value,label,description,explanation}=describeAir(key,row);
+        const {name,value,label,description,explanation}=describeAir(key,row,summary);
         return <ReadingCard key={key} name={name} value={value} label={label}
-          color={key==='AQI'?colors[category(row)]:null} context={station.place+' · '+date}>
-          <p>{description}</p>{key!=='AQI'&&<p>{row.coverage[key]} of 24 hours represented. {Number.isFinite(row.partial?.[key]?.observedMean)&&<>Observed hours only: {Number(row.partial[key].observedMean.toFixed(2))} {key==='CO'?'mg/m³':'µg/m³'} · excluded from AQI.</>}</p>}<p>{explanation}</p>
+          color={key==='AQI'?colors[category(row)]:colors[label]} context={station.place+' · '+date}>
+          <p>{description}</p>{key!=='AQI'&&Number.isFinite(row[key])&&<p>{label?'CPCB pollutant band · '+airMetrics[key][2]+' h, not overall AQI.':key==='O3'&&row[key]>208?'One-hour ozone result needed.':'Averaging period or coverage unconfirmed.'}</p>}{key!=='AQI'&&<p>{row.coverage?.[key]??'Unknown'} of 24 hours represented. {Number.isFinite(row.partial?.[key]?.observedMean)&&<>Observed hours only: {Number(row.partial[key].observedMean.toFixed(2))} {key==='CO'?'mg/m³':'µg/m³'} · excluded from AQI.</>}</p>}<p>{explanation}</p>
           <a href={aqiSource} target="_blank" rel="noreferrer">CPCB · AQI reference ↗</a>
         </ReadingCard>;
       })}

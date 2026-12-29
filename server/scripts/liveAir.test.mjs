@@ -169,12 +169,12 @@ test('a verified NAAQS unit and window do not verify the OGD field at a threshol
 test('staleness and missing averages remain explicit without severity or zero substitution',()=>{
   for(const avg of [null,undefined,'NA',NaN,-1]){
     const card=describeLiveAir({type:'CO',avg,stale:true});
-    assert.equal(card.value,'Unavailable');
-    assert.equal(card.label,'Stale · Missing or invalid');
+    assert.equal(card.value,'Data unavailable');
+    assert.equal(card.label,'Stale');
     assert.equal(card.tone,'neutral');
   }
   assert.equal(describeLiveAir({type:'CO',avg:0,stale:true}).label,'Stale');
-  assert.equal(describeLiveAir({type:'CO',avg:null}).label,'Missing or invalid');
+  assert.equal(describeLiveAir({type:'CO',avg:null}).label,'');
 });
 
 test('Bengaluru has separate filters, cache and coordinate bounds',async t=>{

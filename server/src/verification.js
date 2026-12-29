@@ -90,7 +90,7 @@ export function verification(router,db,secret,signIn,{deliver=sendBrevo,now=Date
       await users.updateOne({_id:new ObjectId(owner),email},{$set:{verifiedAt}});
       return res.json({verified:true});
     }
-    const user={email,salt,passwordHash,createdAt:verifiedAt,verifiedAt};
+    const user={email,salt,passwordHash,createdAt:verifiedAt,verifiedAt,allowRequests:true};
     try{await users.insertOne(user)}
     catch(e){if(e.code===11000)return res.status(409).json({error:'Email already registered.'});throw e}
     return signIn(req,res,user,201);

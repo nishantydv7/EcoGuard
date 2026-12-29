@@ -1,3 +1,4 @@
+import {registerPull} from './PullRefresh';
 import CityHeader from './CityHeader';
 import {ranked} from './priority';
 import {ProfileInfo} from './ProfileInfo';
@@ -87,8 +88,9 @@ function ActivityCard({row}){
   useEffect(()=>{if(open)ref.current.showModal()},[open]);
   return <article className="action-card">
     <Author person={row.author}/>
+    {row.video&&<ActivityArt row={row}/>}
     <button className="open-story" onClick={()=>setOpen(true)} aria-haspopup="dialog">
-      <ActivityArt row={row}/>
+      {!row.video&&<ActivityArt row={row}/>}
       <small>{row.area}, {row.author.city} · {row.date}</small>
       <strong>{row.title}</strong>
       <span>{row.text}</span><span>{row.detail}</span>
@@ -104,8 +106,8 @@ function ActivityCard({row}){
   </article>;
 }
 
-export function Examples({place,type,city,sort="Latest"}){
-  return ranked(examples.filter(row=>row.type===type&&(place?row.resourceId===place:row.author.city===city))
+export function Examples({place,type,city,sort="Latest",featured}){
+  return ranked(examples.filter(row=>(featured===undefined||!!row.video===featured)&&row.type===type&&(place?row.resourceId===place:row.author.city===city))
     ,sort,true)
     .map(row=>row.title?<ActivityCard key={row.title} row={row}/>:<article className="example-card" key={row.author.index}>
       <Author person={row.author}/><Story row={row}/>
@@ -117,6 +119,7 @@ export default function Directory(){
   const [type,filter]=useState('Contribution');
   const [members,set]=useState(null);
   const sort='Priority';
+  const hasClip=examples.some(r=>r.video&&r.type===type&&r.author.city===city);
   const intro=useRef(null);
   useEffect(()=>{
     function fade(){
@@ -131,8 +134,10 @@ export default function Directory(){
   },[]);
   useEffect(()=>{
     let active=true;
-    request('auth/community?city='+city).then(data=>{if(active)set(data)}).catch(()=>{if(active)set(false)});
-    return ()=>{active=false};
+    const load=()=>request('auth/community?city='+city).then(data=>{if(active)set(data)});
+    const remove=registerPull(load);
+    load().catch(()=>{if(active)set(false)});
+    return ()=>{active=false;remove()};
   },[city]);
   return <main className="page directory-page">
     <a className="community-home" href="#home">← Home</a>
@@ -142,9 +147,12 @@ export default function Directory(){
       <div className="story-filters" role="group" aria-label="Community activity">
         {['Contribution','Issue'].map(t=><button key={t} aria-pressed={type===t} onClick={()=>filter(t)}>{t==='Contribution'?'Conservation contributions':'Issue reports'}</button>)}
       </div>
+      {hasClip&&<div className="action-grid" aria-label="Featured simulation">
+        <Examples featured type={type} city={city} sort={sort}/>
+      </div>}
       <PublicActivity key={city+type} city={city} type={type} sort={sort}/>
-      <p className="demo-disclosure"><Badge/> Simulated examples in {city}. Not verified incidents or environmental data.</p>
-      <div className="action-grid"><Examples type={type} city={city} sort={sort}/></div>
+      <p className="demo-disclosure"><Badge/> Simulations in {city} · Videos are featured for illustration, not evidence.</p>
+      <div className="action-grid"><Examples featured={false} type={type} city={city} sort={sort}/></div>
     </>}
     <h2>Public profiles</h2>
     {!members?<p>{members===false?'Member directory unavailable.':'Loading…'}</p>:!members.length?<p>No public profiles here yet.</p>:
@@ -164,9 +172,11 @@ function PublicActivity({city,type,sort}){
   useEffect(()=>{
     if(issues&&city!=='Delhi')return;
     let active=true;
-    request(issues?'reports/public':'contributions/community?city='+city)
-      .then(data=>{if(active)set(data)}).catch(()=>{if(active)set(false)});
-    return ()=>{active=false};
+    const load=()=>request(issues?'reports/public':'contributions/community?city='+city)
+      .then(data=>{if(active)set(data)});
+    const remove=registerPull(load);
+    load().catch(()=>{if(active)set(false)});
+    return ()=>{active=false;remove()};
   },[city,issues]);
   if(issues&&city!=='Delhi')return <p>Public issue areas are available in Delhi only.</p>;
   if(!rows)return <p role="status">{rows===null?'Loading public activity…':'Public activity unavailable.'}</p>;

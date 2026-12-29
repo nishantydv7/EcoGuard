@@ -139,7 +139,7 @@ function Explorer({city,change,mapped,summary}){
             {weather ? <p>{weather.temperatureMeanC ?? 'Data unavailable'} °C · {weather.humidityMeanPct?.toFixed(1) ?? 'Data unavailable'}% RH · Max wind {weather.windMax10mKmh ?? 'Data unavailable'} km/h</p> : 'Weather unavailable'}
           </>}
       </div>
-      {detail && <AirProfile preview={previewing} station={detail} date={date} air={air} back={()=>{
+      {detail && <AirProfile summary={summary} preview={previewing} station={detail} date={date} air={air} back={()=>{
         select(null);
         document.querySelector('.filter-row button')?.focus();
       }}/>}

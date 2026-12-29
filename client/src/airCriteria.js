@@ -1,3 +1,4 @@
+import {pollutantBand} from '../../shared/cpcb.mjs';
 // Table 3.11 of CPCB's National AQI report. Reference periods are not
 // evidence that an individual archive row meets the averaging requirements.
 export const aqiSource='https://cpcb.nic.in/displaypdf.php?id=bmF0aW9uYWwtYWlyLXF1YWxpdHktaW5kZXgvRklOQUwtUkVQT1JUX0FRSV8ucGRm#page=37';
@@ -28,13 +29,13 @@ export function describeLiveAir({type,avg,stale}){
   return {
     name:type==='NH3'?'Ammonia (NH₃)':airMetrics[type]?.[0]??type,
     meaning:liveMeanings[type],
-    value:missing?'Unavailable':avg,
-    label:[stale&&'Stale',missing&&'Missing or invalid'].filter(Boolean).join(' · '),
+    value:missing?'Data unavailable':avg,
+    label:stale?'Stale':'',
     tone:'neutral'
   };
 }
 
-export function describeAir(key,row){
+export function describeAir(key,row,summary){
   const [name,description,hours]=airMetrics[key];
   const number=row[key];
   const missing=!Number.isFinite(number);
@@ -48,7 +49,7 @@ export function describeAir(key,row){
   }
   const co=key==='CO';
   return {name,description,value:missing?'Data unavailable':(number!==0&&Math.abs(number)<0.01?number.toPrecision(2):Number(number.toFixed(2)))+(co?' mg/m³':' µg/m³'),
-    label:null,
+    label:pollutantBand(key,row,summary),
     explanation:'OpenAQ · '+(co?'milligrams':'micrograms')+' per cubic metre. CPCB uses '+(hours===8?'an ':'a ')+hours+'-hour average for this AQI sub-index. '+
       (missing?'No concentration was recorded.':'This concentration is not a separate safety rating.')};
 }

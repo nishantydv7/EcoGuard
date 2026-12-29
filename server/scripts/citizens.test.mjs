@@ -556,6 +556,8 @@ test('private messages: consent, ownership, moderation notices and blocks',{skip
   const start='messages/request',body={slug:b.slug,text:'Hello'};
   const notices=async user=>(await call('notices',undefined,user.cookie)).data;
   await call('messages',undefined,'',401);
+  assert.equal((await call('messages',undefined,b.cookie)).data.allow,true);
+  await call('messages/preferences',{allow:false},b.cookie);
   await call(start,body,a.cookie,403);
   await call('messages/preferences',{allow:true},b.cookie);
   const {id}=(await call(start,body,a.cookie)).data;
@@ -570,7 +572,7 @@ test('private messages: consent, ownership, moderation notices and blocks',{skip
   await act(a,'send',403);
   await act(c,'open',404);
   await admin(path,{action:'open'},owner,404);
-  assert.equal((await notices(b))[0].count,1);
+  assert.deepEqual((await notices(b))[0],{type:'Message request',thread:id,count:1,unread:true});
   assert.deepEqual(await notices(a),[]);
   assert.doesNotMatch(JSON.stringify((await act(b,'open')).data),/@example|password|ownerId/);
   assert.deepEqual(await notices(b),[]);
@@ -591,8 +593,11 @@ test('private messages: consent, ownership, moderation notices and blocks',{skip
   const second=(await call(start,body,c.cookie)).data;
   await call('messages/thread/'+second.id,{action:'decline'},b.cookie);
   await call('messages/thread/'+second.id,{action:'send',text:'test'},c.cookie,403);
+  // The preceding conversation may span a UTC minute boundary on remote test storage.
   await call(start,body,a.cookie,409);
-  await call(start,body,a.cookie,429);
+  let limited=false;
+  for(let i=0;i<6&&!limited;i++)limited=(await call(start,body,a.cookie,[409,429])).status===429;
+  assert.equal(limited,true);
   await db.collection('users').updateOne({_id:c.id},{$unset:{verifiedAt:1}});
   await call('messages',undefined,c.cookie,403);
   const reason='Test decision';

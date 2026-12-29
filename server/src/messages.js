@@ -1,6 +1,6 @@
 import {ObjectId} from 'mongodb';
 
-const projection={suspended:1,verifiedAt:1,allowRequests:1,'published.alias':1,'published.slug':1};
+const projection={suspended:1,verifiedAt:1,allowRequests:1,'published.alias':1,'published.slug':1,'published.avatar':1};
 const valid=user=>!!user?.verifiedAt&&!user.suspended;
 const clean=value=>typeof value==='string' && value.trim() && value.length<=1000 && !/[\x00-\x08\x0b-\x1f\x7f]/.test(value);
 const fail=(res,status,error)=>res.status(status).json({error});
@@ -81,7 +81,7 @@ export async function messages(router,db,owner){
     if(!valid(peer)||!peer.allowRequests||!me.published||peer._id.equals(me._id))return res.json({});
     const existing=await threads.findOne({pair:pair(me._id,peer._id)},{projection:{state:1,blocked:1}});
     if(existing?.blocked.length||existing?.state==='declined')return res.json({});
-    res.json({name:peer.published.alias,thread:existing?String(existing._id):null});
+    res.json({name:peer.published.alias,avatar:peer.published.avatar,thread:existing?String(existing._id):null});
   });
   router.post('/messages/request',async(req,res)=>{
     const {slug,text}=req.body??{}, me=req.me;
@@ -114,7 +114,7 @@ export async function messages(router,db,owner){
       const positions={};
       row.entries.forEach((m,i)=>{if(!m.read&&!m.from.equals(id))positions['entries.'+i+'.read']=true});
       if(Object.keys(positions).length)await threads.updateOne(filter,{$set:positions});
-      return res.json({name:peer?.published?.alias||'Member',blocked,incoming,state:row.state,
+      return res.json({name:peer?.published?.alias||'Member',avatar:peer?.published?.avatar,blocked,incoming,state:row.state,
         canRespond:available&&incoming&&row.state==='pending'&&!!req.me.allowRequests,
         canSend:available&&row.state==='accepted',
         entries:row.entries.map(m=>({mine:m.from.equals(id),text:m.text,at:m.at}))});

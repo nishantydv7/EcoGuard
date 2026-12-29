@@ -14,7 +14,7 @@ function Avatar({user,src=user.avatar}){
   return <span className="avatar" aria-hidden="true">{src?<img src={src} alt=""/>:initials}</span>;
 }
 
-export function AccountMenu({account}){
+export function AccountMenu({account,unread}){
   const menu=useRef(null);
   return <>
     <button className="account-toggle" aria-label="Account menu" popoverTarget="account-links">
@@ -23,7 +23,7 @@ export function AccountMenu({account}){
     <div popover="auto" ref={menu} id="account-links" onClick={()=>menu.current.hidePopover()}
       onKeyDown={event=>{if(event.key==='Escape')menu.current.hidePopover()}}>
       <a href="#profile"><UserRound size={18}/>My Profile</a>
-      <a href="#messages"><MessageCircle size={18}/>Messages</a>
+      <a href="#messages"><MessageCircle size={18}/>Messages{unread>0&&<b className="message-count" aria-label={unread+" unread"}>{unread}</b>}</a>
       {['owner','admin'].includes(account.role)&&<a href="#admin"><ShieldCheck size={16} aria-hidden="true"/>{account.role==='owner'?'Owner':'Admin'}</a>}
       <a href="#logout"><LogOut size={18}/>Log out</a>
       <button className="theme-toggle" onClick={()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark')}>

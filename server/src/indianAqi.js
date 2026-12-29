@@ -1,11 +1,4 @@
-// CPCB National AQI, table 3.11. CO in mg/m³; other concentrations in µg/m³.
-// Do not invent an upper breakpoint for the open-ended Severe interval.
-const breaks={
-  'PM2.5':[30,60,90,120,250],PM10:[50,100,250,350,430],
-  NO2:[40,80,180,280,400],SO2:[40,80,380,800,1600],
-  CO:[1,2,10,17,34],O3:[50,100,168,208],NH3:[200,400,800,1200,1800]
-};
-const bands=['Good','Satisfactory','Moderate','Poor','Very Poor','Severe'];
+import {breaks,bands} from '../../shared/cpcb.mjs';
 const limits=[50,100,200,300,400,500];
 const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
 export function subIndex(key,value){

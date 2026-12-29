@@ -1,4 +1,5 @@
 import './theme';
+import PullRefresh from './PullRefresh';
 import Messages from "./Messages";
 import Access,{safeDestination} from './Access';
 import Profile,{AccountMenu} from './Profile';
@@ -76,6 +77,15 @@ function App(){
     else store(null);
     return ()=>{active=false};
   },[account,revisionKey,route,panel==="updates"]);
+  useEffect(()=>{
+    if(!account?.email)return;
+    const check=()=>{if(!document.hidden)refreshNotices()};
+    const timer=setInterval(check,20000);
+    document.addEventListener('visibilitychange',check);
+    return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',check)};
+  },[account]);
+  const unread=(items||[]).filter(item=>item.thread&&item.unread);
+  const messageCount=unread.reduce((sum,item)=>sum+item.count,0);
   const count=items?items.reduce((n,item)=>n+(item.unread?(item.count||1):0),0):0;
   useEffect(()=>{
     function change(){
@@ -88,14 +98,20 @@ function App(){
   },[]);
   useEffect(()=>{document.title = (page==='messages'?'Messages':page==='verify-email'?'Verify email':page==='register'?'Register':page==='login'?'Log in':page==='profile'?'My Profile':page==='share'?'Share a Contribution':page==='reports'?'My Contributions':page==='community'?'Community':links[page] || page)+' · EcoGuard';},[page]);
   const link = (key,label)=> {const Icon=key==='admin'?ShieldCheck:icons[key];return <a key={key} href={'#'+key} aria-current={page===key?'page':undefined}>{Icon&&<Icon size={key==='admin'?16:24} strokeWidth={1.7} aria-hidden="true"/>}<span>{label}</span></a>};
+  if(page==='messages'&&query){
+    const params=new URLSearchParams(query);
+    if(params.get('thread')||params.get('to'))return <Messages key={route+account.email} query={query}
+      refresh={refreshNotices} incoming={unread.find(i=>i.thread===params.get('thread'))?.count}/>;
+  }
   return <>
+    {['analytics','community','messages'].includes(page)&&<PullRefresh key={route} route={route}/>}
     <header>
       <Brand/>
       <nav>{Object.entries(links).filter(([k])=>k!=='admin'||['admin','owner'].includes(account?.role)).map(([k,v])=>link(k,k==='admin'&&account.role==='admin'?'Admin':v))}</nav>
       <button className="updates" aria-label={count?"Notifications, "+count+" unread":"Notifications"} aria-haspopup="dialog" onClick={()=>setPanel('updates')}><Bell size={21}/>{count>0&&<b>{count}</b>}</button>
       {!account?.email&&<a className="header-login" href="#login">Log in</a>}
       <button className="primary" aria-label="Contribute" aria-haspopup="dialog" onClick={()=>setPanel('create')}><Plus size={18}/>Contribute</button>
-      {account?.email&&<AccountMenu account={account}/>}
+      {account?.email&&<AccountMenu account={account} unread={messageCount}/>}
     </header>
     <nav className="dock" aria-label="Primary">
       <a href="#home" aria-current={page==='home'?'page':undefined}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -112,7 +128,7 @@ function App(){
       {link('nature',links.nature)}{link('analytics',links.analytics)}
     </nav>
     {panel&&<Sheet items={items} refresh={refreshNotices} key={panel+account?.email} create={panel==='create'} signedIn={!!account?.email} close={()=>setPanel(null)}/>}
-    {page==="messages"?<Messages key={route+account.email} query={query} refresh={refreshNotices}/>:page==="checking"?<main className="page" role="status">{account?.error?<>{account.error} <button onClick={()=>refresh()}>Retry</button></>:'Checking session…'}</main>:page==='profile'?<Profile key={account?.email} account={account} refresh={refresh}/>:page==='admin'?<Admin key={route} account={account} safety={query==="safety"}/>:page==='map'||page==='nature'?<Account.Provider value={account}>{page==='nature'?<NaturePage/>:<MapPage/>}</Account.Provider>:['login','register','verify-email'].includes(page)?<Access key={route} {...{page,refresh,returnPage}}/>:['logout','reports','report','share'].includes(page)?<Account.Provider value={account}><Citizen key={page+account?.email} page={page} account={account} refresh={refresh}/></Account.Provider>:<Pages page={page} key={page}/>}
+    {page==="messages"?<Messages key={route+account.email} query={query} incoming={messageCount} refresh={refreshNotices}/>:page==="checking"?<main className="page" role="status">{account?.error?<>{account.error} <button onClick={()=>refresh()}>Retry</button></>:'Checking session…'}</main>:page==='profile'?<Profile key={account?.email} account={account} refresh={refresh}/>:page==='admin'?<Admin key={route} account={account} safety={query==="safety"}/>:page==='map'||page==='nature'?<Account.Provider value={account}>{page==='nature'?<NaturePage/>:<MapPage/>}</Account.Provider>:['login','register','verify-email'].includes(page)?<Access key={route} {...{page,refresh,returnPage}}/>:['logout','reports','report','share'].includes(page)?<Account.Provider value={account}><Citizen key={page+account?.email} page={page} account={account} refresh={refresh}/></Account.Provider>:<Pages page={page} key={page}/>}
   </>;
 }
 createRoot(document.getElementById('root')).render(<App/>);

@@ -1,5 +1,7 @@
 // Inputs stay separate: public captions, coarse verified areas, fictional examples.
 function relevance(row){
+  // Editorial placement within simulated examples only, not evidence or engagement.
+  if(row.demo&&row.video)return 2;
   if(row.demo)return row.type==='Issue'?Number(['drain','street','glass'].includes(row.scene)):Number(!!row.resourceId);
   if(row.counts){
     if(row.counts['verified · illegal dumping'])return 3;
