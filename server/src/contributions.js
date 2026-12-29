@@ -69,12 +69,12 @@ export function contributions(router,db,isAdmin){
       .sort({date:-1,_id:1}).limit(60).toArray();
     res.json(await credit(db,items.map(({photos,permission,...item})=>({...item,
       city:places.find(p=>p.id===item.resourceId)?.city,area:resourceNames.get(item.resourceId),status:'approved',demo:false,
-      images:permission?photos.map(p=>'/api/contributions/'+item._id+'/photos/'+p.name):[]}))));
+      images:permission?photos.map(p=>'/api/contributions/'+item._id+'/photos/'+p.name):[]})),req.session.userId));
   });
   router.get('/contributions/public/:resource',async(req,res)=>{
     if(!resourceNames.has(req.params.resource))return missing(res);
     res.json(await credit(db,await rows.find({...await publicFilter(),resourceId:req.params.resource},
-      {projection:{ownerId:1,category:1,date:1,caption:1,'photos.name':1}}).sort({createdAt:-1}).limit(30).toArray()));
+      {projection:{ownerId:1,category:1,date:1,caption:1,'photos.name':1}}).sort({createdAt:-1}).limit(30).toArray(),req.session.userId));
   });
   router.get('/contributions/:id/photos/:name',async(req,res)=>{
     if(!validId(req.params.id))return missing(res);

@@ -8,10 +8,11 @@ const real={synthetic:{$ne:true},ownerId:{$type:'objectId'}};
 
 export function moderation(router,reports,isAdmin,db){
   router.get('/reports/public',async(req,res)=>{
-    // Public results remain aggregate-only. Only the verified Owner can target individual posts.
+    // The feed can request the viewer’s own actions. Other authors stay anonymous.
+    const mine=req.query.mine==='1';
     const rows=reports.find({...real,_id:{$nin:excluded.concat(await hiddenIds(db,'report'))},demo:{$ne:true},status:{$in:['verified','resolved']},
       category:{$in:categories},'history.status':'verified'},
-      {projection:{category:1,status:1,location:1,...(req.canManageVisibility?{title:1}:{_id:0})}}).sort({createdAt:-1,_id:1});
+      {projection:{category:1,status:1,location:1,...(mine||req.canManageVisibility?{title:1,ownerId:1}:{_id:0})}}).sort({createdAt:-1,_id:1});
     const cells=new Map();
     for await(const row of rows){
       const coords=row.location?.coordinates;
@@ -20,7 +21,8 @@ export function moderation(router,reports,isAdmin,db){
       const key=lat+','+lon;
       if(!cells.has(key))cells.set(key,{lat,lon,counts:{}});
       const {counts}=cells.get(key);
-      if(req.canManageVisibility)(cells.get(key).targets??=[]).push({key:'report:'+row._id,title:row.title});
+      const own=mine&&String(row.ownerId)===req.session.userId;
+      if(req.canManageVisibility||own)(cells.get(key).targets??=[]).push({key:'report:'+row._id,title:row.title,...(own?{mine:true}:{})});
       const label=row.status+' · '+row.category;
       counts[label]=(counts[label]??0)+1;
     }

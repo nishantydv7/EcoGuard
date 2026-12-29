@@ -1,6 +1,7 @@
 import {useState} from 'react';
-import {Droplet,ChevronRight} from 'lucide-react';
+import {Droplet,ChevronRight,ArrowDownCircle,ArrowUpCircle,Activity,Microscope} from 'lucide-react';
 
+const icons={doMin:ArrowDownCircle,doMax:ArrowUpCircle,bodMean:Activity,fecalMean:Microscope};
 const metrics={doMin:'Minimum dissolved oxygen',doMax:'Maximum dissolved oxygen',
   bodMean:'Mean biochemical oxygen demand',fecalMean:'Mean fecal coliform'};
 function value(site,key){
@@ -53,7 +54,11 @@ export default function AnnualWater({water,analytics=false,simple=false}){
     {!analytics&&active&&<button onClick={()=>choose(null)}>← All sites</button>}
     {(analytics?(simple?[]:items):active?[active]:[]).map(s=><section key={s.id}>
       <h3>{s.name} · {s.year}</h3>
-      {Object.entries(metrics).map(([key,title])=><p key={key}>{title}<br/><strong>{value(s,key)}</strong></p>)}
+      {analytics?Object.entries(metrics).map(([key,title])=><p key={key}>{title}<br/><strong>{value(s,key)}</strong></p>):
+        <div className="annual-parameters">{Object.entries(metrics).map(([key,title])=>{
+          const Icon=icons[key];
+          return <div key={key}><Icon size={18} aria-hidden="true"/><span>{title}</span><strong>{value(s,key)}</strong></div>;
+        })}</div>}
       {!analytics&&(s.reference?<a href={s.reference} target="_blank" rel="noreferrer">Map reference only · DPCC {s.mapName} ↗</a>:<p>No corroborated map point</p>)}
     </section>)}
   </div>;

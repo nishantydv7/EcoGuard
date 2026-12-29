@@ -70,7 +70,7 @@ export function Community({place}){
 }
 
 import {PostMenu,usePosts} from './Visibility';
-export function Contributions({compact=false,admin=false,resource,grid=false}){
+export function Contributions({onDelete,compact=false,admin=false,resource,grid=false}){
   const {version:visibilityVersion}=usePosts();
   const [selected,select]=useState(null);
   const [rows,show]=useState(null);
@@ -87,12 +87,11 @@ export function Contributions({compact=false,admin=false,resource,grid=false}){
   async function act(e,id){
     e.preventDefault();
     const status=e.nativeEvent.submitter.value;
-    if(!admin&&!confirm('Withdraw this contribution and permanently delete its photos?'))return;
     wait(true);set('');
     try{
-      await request(path+'/'+id+(admin?'/review':'/withdraw'),{...Object.fromEntries(new FormData(e.currentTarget)),status});
+      await request(path+'/'+id+'/review',{...Object.fromEntries(new FormData(e.currentTarget)),status});
       select(null);
-      set(admin?'Decision saved.':'Withdrawn. Photos deleted.');reload(v=>v+1);
+      set('Decision saved.');reload(v=>v+1);
     }catch(err){set(err.message)}finally{wait(false)}
   }
   return <div className="community">
@@ -103,12 +102,14 @@ export function Contributions({compact=false,admin=false,resource,grid=false}){
     {grid&&<div className="activity-grid">{rows?.map(item=>
       <button key={item._id} onClick={()=>select(item)} aria-haspopup="dialog">
         {item.photos[0]?<img loading="lazy" alt="" src={'/api/contributions/'+item._id+'/photos/'+item.photos[0].name}/>:<Camera aria-hidden="true"/>}
-        <span className="activity-status">{item.status}{(item.demo!==false||item.status!=='approved')&&' · Private'}</span>
+        <span className="activity-status">{item.status==='withdrawn'?'Archived':item.status}{(item.demo!==false||item.status!=='approved')&&' · Private'}</span>
         <span className="activity-title">{item.title||item.category}</span>
       </button>)}</div>}
     {(grid?(selected?[selected]:[]):rows)?.map(item=><Activity key={item._id} modal={grid} close={()=>select(null)} title={item.title||item.category}>
-      {(resource||admin)&&<PostMenu id={"contribution:"+item._id}/>}
-      {!resource&&<small>{compact&&<Camera size={17}/>}{item.place} · {item.status} {item.demo?' · Demo (private)':''}</small>}
+      <PostMenu id={"contribution:"+item._id} owned={!admin&&(!resource||item.mine)} onDelete={resource?undefined:()=>{
+        select(null);show(list=>list.filter(row=>row._id!==item._id));onDelete?.();
+      }}/>
+      {!resource&&<small>{compact&&<Camera size={17}/>}{item.place} · {item.status==='withdrawn'?'Archived':item.status} {item.demo?' · Demo (private)':''}</small>}
       {resource&&<Author person={item.author}/>}
       <strong>{item.category} · {item.date}</strong>
       {item.title&&<h3>{item.title}</h3>}
@@ -116,10 +117,10 @@ export function Contributions({compact=false,admin=false,resource,grid=false}){
       {item.caption&&<p>{item.caption}</p>}
       {item.photos.map((photo,i)=><img key={photo.name} loading="lazy" alt={'Community photo '+(i+1)+' · '+item.category} src={'/api/contributions/'+item._id+'/photos/'+photo.name}/>)}
       {item.history?.map(h=><p key={h.at}>{new Date(h.at).toLocaleString()} · {h.status} {h.reason}</p>)}
-      {!resource&&item.status!=='withdrawn'&&(!admin||['pending','approved'].includes(item.status))&&
+      {admin&&['pending','approved'].includes(item.status)&&
         <form onSubmit={e=>act(e,item._id)}>
           {admin&&<label>Reason visible to contributor<input name="reason" maxLength={240} required/></label>}
-          {!admin?<button disabled={busy}>Withdraw &amp; delete photos</button>:item.status==='approved'?<button value="removed" disabled={busy}>Remove from gallery</button>:<>
+          {item.status==='approved'?<button value="removed" disabled={busy}>Remove from gallery</button>:<>
             <label>Public summary for approval<textarea name="caption" maxLength={250}/></label>
             <div className="decisions"><button disabled={busy} value="approved">Approve</button><button disabled={busy} value="rejected">Reject</button></div>
           </>}

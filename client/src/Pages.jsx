@@ -32,7 +32,7 @@ export default function Pages({page}){
     <section className="invitation">
       <small>03 / GET INVOLVED</small><h2>A Greener City Starts With Us</h2>
       <p>Start with a place you know. Read its story, check the conservation guidance or share how you helped.</p>
-      <div><a href="#nature">Explore nature</a><a href="#reports">My Contributions →</a></div>
+      <div><a href="#nature">Explore nature</a><a href="#community">Community →</a></div>
     </section>
     <footer className="home-footer">
       <strong>EcoGuard</strong><a href="#home" onClick={()=>window.scrollTo(0,0)}>Back to top ↑</a>

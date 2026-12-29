@@ -1,5 +1,6 @@
 import {createContext,useContext,useEffect,useState} from 'react';
-import {Ellipsis} from 'lucide-react';
+import {createPortal} from 'react-dom';
+import {Ellipsis,Trash2} from 'lucide-react';
 import {request} from './request';
 import {registerPull} from './PullRefresh';
 
@@ -36,10 +37,23 @@ export function PostProvider({page,children}){
   return <Posts.Provider value={{...data,changed,version,enable}}>{children}</Posts.Provider>;
 }
 
-export function PostMenu({id,restore=false}){
+export function PostMenu({id,restore=false,owned=false,onDelete}){
   const {manage,hidden,changed}=usePosts();
   const [busy,wait]=useState(false),[error,fail]=useState('');
-  if(!id||!manage)return null;
+  const [confirming,confirm]=useState(false);
+  if(!id||(!manage&&!owned))return null;
+  const [kind,key]=id.split(':');
+  const report=kind==='report';
+  async function remove(){
+    if(busy)return;
+    wait(true);fail('');
+    try{
+      await request((report?'reports/':'contributions/')+key+'/delete',{confirm:true});
+      confirm(false);
+      if(onDelete)onDelete();else changed(id,true);
+    }catch(err){fail(err.message)}
+    finally{wait(false)}
+  }
   const isHidden=restore||hidden.some(post=>post.key===id);
   async function toggle(e){
     const menu=e.currentTarget.closest('details');
@@ -54,9 +68,22 @@ export function PostMenu({id,restore=false}){
   return <details className="post-options" onKeyDown={e=>{
     if(e.key==='Escape'){e.stopPropagation();e.currentTarget.open=false;e.currentTarget.firstChild.focus()}
   }}>
-    <summary aria-label="Post visibility"><Ellipsis size={20}/></summary>
-    <button type="button" disabled={busy} onClick={toggle}>{isHidden?'Restore':'Hide from public'}</button>
-    {error&&<p role="alert">{error}</p>}
+    <summary aria-label="Post actions"><Ellipsis size={20}/></summary>
+    {manage&&<button type="button" disabled={busy} onClick={toggle}>{isHidden?'Restore':'Hide from public'}</button>}
+    {owned&&<button type="button" className="delete-action" onClick={e=>{
+      e.currentTarget.closest('details').open=false;fail('');confirm(true)
+    }}>Delete</button>}
+    {confirming&&createPortal(<dialog className="delete-dialog" aria-label="Confirm deletion"
+      ref={node=>{if(node&&!node.open)node.showModal()}}
+      onKeyDown={e=>e.stopPropagation()} onCancel={e=>{if(busy)e.preventDefault()}}
+      onClose={e=>{e.stopPropagation();confirm(false);fail('')}}>
+      <Trash2 size={22}/><h2>Delete this {report?'report':'contribution'}?</h2>
+      <p>This permanently deletes your post{report?'':' and its photos'}. This cannot be undone.</p>
+      {error&&<p role="alert">{error}</p>}
+      <div><button type="button" disabled={busy} onClick={e=>e.currentTarget.closest('dialog').close()}>Cancel</button>
+      <button type="button" disabled={busy} onClick={remove}>{busy?'Deleting…':'Delete'}</button></div>
+    </dialog>,document.body)}
+    {!confirming&&error&&<p role="alert">{error}</p>}
   </details>;
 }
 

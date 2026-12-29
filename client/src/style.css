@@ -502,3 +502,28 @@ html[data-theme=light] .dock a[aria-current]{background:#cef5e5;color:#064f38}
  .directory-page .action-card:nth-child(3){animation-delay:.12s}
  .analytics :is(.track>div,.site-bars summary i){transform-origin:left;animation:grow-bar .35s ease-out}
 }
+
+/* Inline status loaders center in their panels; a page loader fills the viewport. */
+.leaf-loader{display:grid;margin-inline:auto}
+main.page:has(>.leaf-loader:only-child),main.page:has(>[role=status]:only-child>.leaf-loader:only-child){min-height:calc(100dvh - var(--head) - var(--dock,0px));display:grid;place-items:center}
+html[data-theme=dark] .leaf-loader{color:#98ecd1}
+body:has(.page.submissions){background:linear-gradient(150deg,#e4f5ed,#f6faf7 55%,#e8f5f1) fixed}
+html[data-theme=dark] body:has(.page.submissions){background:linear-gradient(150deg,#10372e,#0b231f 55%,#0d3029) fixed}
+.page.submissions{background:transparent;color:var(--ink)}
+.page.submissions .submission-list :is(article,section){background:var(--paper);color:var(--ink)}
+.page.submissions .submission-list :is(p,h2,h3,small,strong){color:var(--ink)}
+dialog.delete-dialog{width:min(350px,92vw);padding:22px;border:1px solid #7ba69877;border-radius:20px;background:#f6fff9;color:#153d32;box-shadow:var(--shadow)}
+.delete-dialog::backdrop{background:#031b16aa}
+.delete-dialog h2{font-size:19px;margin:8px 0}
+.delete-dialog p{font-size:14px;line-height:1.5}
+.delete-dialog>div{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.delete-dialog button,details.post-options button.delete-action{padding:10px 16px;border-radius:10px;background:#daf4e9;color:#104a3b;font-weight:650}
+.delete-dialog button:last-child,details.post-options button.delete-action{background:#a33432;color:white}
+html[data-theme=dark] dialog.delete-dialog{background:#133b32;color:#edfff6}
+.delete-dialog button:focus-visible{outline:3px solid #29ad83;outline-offset:2px}
+.annual-parameters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.annual-parameters>div{display:grid;grid-template-rows:auto 1fr auto;gap:6px;border:1px solid #79af9e66;border-radius:13px;padding:11px;background:#e8f7f0;color:#15463b;line-height:1.35;font-size:13px}
+.annual-parameters strong{font-size:14px;font-variant-numeric:tabular-nums}
+.annual-parameters svg{color:#08705b}
+html[data-theme=dark] .annual-parameters>div{background:#163e34;color:#effff8}
+html[data-theme=dark] .annual-parameters svg{color:#96f0cf}

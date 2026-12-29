@@ -45,8 +45,8 @@ function ProfileHeader({account,refresh,revision}){
     <div className="profile-sky">{account.cover&&<img src={account.cover} alt=""/>}</div>
     <div className="profile-summary">
       <Avatar user={account}/>
-      <div><h1>{displayName(account)}</h1><p>{account.email}</p>{['owner','admin'].includes(account.role)&&<small><ShieldCheck size={16} aria-hidden="true"/>{account.role==='owner'?'Owner':'Admin'}</small>}</div>
-      <div className="identity-actions"><VerifyExisting/>
+      <div><div className="profile-name"><h1>{displayName(account)}</h1><VerifyExisting/></div><p>{account.email}</p>{['owner','admin'].includes(account.role)&&<small><ShieldCheck size={16} aria-hidden="true"/>{account.role==='owner'?'Owner':'Admin'}</small>}</div>
+      <div className="identity-actions">
       <button aria-haspopup="dialog" onClick={()=>{setSaved(false);setEditing(true)}}>Edit Profile</button></div>
     </div>
     <ProfileInfo {...account.details} joined={account.joined} counts={counts}/>
@@ -150,7 +150,7 @@ function Editor({account,refresh,dialog,onClose}){
   </dialog>;
 }
 
-function Reports({onWithdraw}){
+function Reports({onDelete}){
   const [items,setItems]=useState(null);
   const [error,setError]=useState('');
   useEffect(()=>{
@@ -159,7 +159,7 @@ function Reports({onWithdraw}){
     return ()=>{active=false};
   },[]);
   return <div className="profile-reports"><h2>My reports</h2>
-    {error?<p role="alert">{error}</p>:<ReportCards items={items} onWithdraw={onWithdraw}/>}
+    {error?<p role="alert">{error}</p>:<ReportCards items={items} onDelete={onDelete}/>}
   </div>;
 }
 
@@ -193,7 +193,7 @@ export default function Profile({account,refresh}){
         </button>)}
       </div>
       {tabs.map((label,i)=><div key={label} role="tabpanel" tabIndex={0} id={'panel-'+i} aria-labelledby={'activity-'+i} hidden={tab!==i}>
-        {tab===i&&(i?<Reports onWithdraw={()=>bump(n=>n+1)}/>:<Contributions grid/>)}
+        {tab===i&&(i?<Reports onDelete={()=>bump(n=>n+1)}/>:<Contributions grid onDelete={()=>bump(n=>n+1)}/>)}
       </div>)}
     </div>
   </main>;

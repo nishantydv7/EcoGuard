@@ -763,6 +763,26 @@ test('verified owner visibility: public surfaces, media, audit and restore',{ski
   }
   assert.deepEqual(await get(path,a),[]);
   assert.equal(await db.collection('citizenReports').countDocuments(),2);
+  const reports='reports/public?mine=1',community='contributions/community?city=all';
+  assert.equal((await get(reports,b))[0].targets,undefined);
+  assert.equal((await get(reports,c))[0].targets.length,2);
+  assert.equal((await get(community,c))[0].mine,true);
+  assert.equal((await get(community,b))[0].mine,undefined);
+  for(const url of ['reports/'+insertedIds[0]+'/delete','contributions/'+id+'/delete']){
+    await call(url,{confirm:true},'',401);
+    for(const cookie of [a,b])await call(url,{confirm:true,ownerId},cookie,404);
+    await call(url,{confirm:false},c,400);
+    await call(url,{confirm:true},c);
+    await call(url,{confirm:true},c,404);
+  }
+  assert.equal(await db.collection('citizenReports').countDocuments(),1);
+  assert.equal(await db.collection('contributions').countDocuments(),0);
+  assert.equal((await get(reports,b))[0].counts['verified · garbage'],1);
+  assert.deepEqual(await get(community,b),[]);
+  assert.deepEqual(await get('contributions/public/sanjay',b),[]);
+  assert.deepEqual((await get('auth/community/fixture',b)).activities,[]);
+  for(const cookie of [a,b,c])await get(photo,cookie,404);
+  assert.equal((await get(feed)).rows.filter(r=>r.postId).length,40);
 });
 
 test('own report withdrawal, combined feed and consented cover presets',{skip:!process.env.TEST_MONGODB_URI},async t=>{

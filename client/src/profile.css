@@ -104,3 +104,24 @@
  .my-profile .profile-feed [aria-selected=true]{background:#20584b;border-radius:12px}
  .public-preview:has(.profile-sky),.public-preview:has(.profile-sky) .profile-info p{background:#123932;color:#edfff7}
 }
+
+.my-profile{padding-block:16px}
+.profile-name{display:flex;align-items:center;gap:5px 8px;flex-wrap:wrap}
+.profile-name h1{margin:0;font-size:clamp(18px,3vw,22px)}
+.profile-name .verified-email{display:inline-flex;font:650 11px/1.4 system-ui;letter-spacing:normal;padding:3px 7px;border-radius:20px;color:#12533f;background:#c8f1df}
+.my-profile .profile-info>div{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:3px;background:#dff4eb;border-radius:12px;margin:8px 0 0;padding:7px 0}
+.my-profile .profile-info span{padding:0 2px;background:none;text-align:center;font-size:clamp(11px,2.5vw,13px);line-height:1.35;border-radius:0}
+.my-profile .profile-info span+span{border-left:1px solid #76ab9877}
+.my-profile .profile-info span b{display:block;font-size:16px}
+.my-profile .personal-actions{margin:8px 0;font-size:14px}
+.my-profile .profile-summary,.my-profile .profile-info{padding:9px}
+.my-profile .profile-panel .profile-editor{gap:12px 16px;padding:clamp(14px,4vw,22px)}
+.profile-editor>label{display:grid;gap:5px;min-width:0}
+.profile-editor .publish{grid-column:1/-1;min-width:0;padding:12px}
+.profile-panel .profile-editor .edit-actions{gap:12px;padding:8px 0}
+.profile-panel .edit-actions button{padding:10px 16px;border-radius:10px}
+html[data-theme=dark] .my-profile .profile-info>div{background:#1c493d}
+html[data-theme=dark] .my-profile .profile-info span{color:#defcf0}
+html[data-theme=dark] .my-profile :is(.profile-reports section,.community dialog,.community article){background:#123932;color:#ecfff6;border-color:#48766a}
+html[data-theme=dark] .my-profile :is(.profile-reports,.community article) :is(p,h2,h3,small,strong){color:#e1fbf0}
+html[data-theme=dark] .my-profile .profile-panel .profile-editor :is(label,legend,h2,p,small){color:var(--ink)}

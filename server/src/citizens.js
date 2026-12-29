@@ -192,6 +192,19 @@ export async function citizens({db,client},secret,adminId=process.env.ADMIN_USER
     const {insertedId}=await reports.insertOne(report);
     res.status(201).json({id:insertedId,status:report.status});
   });
+  // Only session-owned documents. Contribution photos live inside the same
+  // document, so the post and all media disappear in one atomic operation.
+  for(const [path,collection] of [['reports','citizenReports'],['contributions','contributions']]){
+    router.post('/'+path+'/:id/delete',async(req,res)=>{
+      if(!/^[a-f0-9]{24}$/.test(req.params.id)||req.body?.confirm!==true)
+        return res.status(400).json({error:'Confirm deletion of this post.'});
+      const result=await db.collection(collection).deleteOne({
+        _id:new ObjectId(req.params.id),ownerId:new ObjectId(req.session.userId),synthetic:{$ne:true}
+      });
+      if(!result.deletedCount)return res.status(404).json({error:'Post unavailable.'});
+      res.json({deleted:true});
+    });
+  }
   router.post('/reports/:id/withdraw',async(req,res)=>{
     if(!/^[a-f0-9]{24}$/.test(req.params.id)||req.body?.confirm!==true)
       return res.status(400).json({error:'Confirm withdrawal of this report.'});

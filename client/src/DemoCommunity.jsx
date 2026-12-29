@@ -66,7 +66,7 @@ export function PublicProfile({person,close}){
         if(!profile.demo&&type==='Issue')return null;
         return <section key={type}><h3>{['Contributions','Visitor reviews','Reports'][i]}</h3>
           {!rows.length&&<p>No public entries.</p>}
-          {rows.map((row,n)=><article key={n}><PostMenu id={row.postId}/><Story row={row}/></article>)}
+          {rows.map((row,n)=><article key={n}><PostMenu id={row.postId} owned={row.mine}/><Story row={row}/></article>)}
         </section>;
       })}
     </>}
@@ -91,7 +91,7 @@ function ActivityCard({row}){
   const ref=useRef(null);
   useEffect(()=>{if(open)ref.current.showModal()},[open]);
   return <article className="action-card">
-    <PostMenu id={row.postId}/>
+    <PostMenu id={row.postId} owned={row.mine}/>
     <Author person={row.author}/>
     {row.video&&<ActivityArt row={row}/>}
     <button className="open-story" onClick={()=>setOpen(true)} aria-haspopup="dialog">
@@ -190,7 +190,7 @@ function PublicActivity({city,type,sort}){
   const issues=type==='Issue';
   useEffect(()=>{
     let active=true;
-    const load=()=>request(issues?'reports/public':'contributions/community?city='+city)
+    const load=()=>request(issues?'reports/public?mine=1':'contributions/community?city='+city)
       .then(data=>{if(active)set(data)});
     const remove=registerPull(load);
     load().catch(()=>{if(active)set(false)});
@@ -198,15 +198,15 @@ function PublicActivity({city,type,sort}){
   },[city,issues]);
   if(!rows)return <p role="status">{rows===null?<Loader/>:'Public activity unavailable.'}</p>;
   const visible=ranked(rows,sort);
-  if(!visible.length)return <p>No public {issues?'issue areas':'contributions'} yet.</p>;
+  if(!visible.length)return null;
   return <div className="action-grid">
     {visible.map(row=>issues?<article className="real-post" key={row.lat+','+row.lon}>
       <b><Trash2 size={18}/> Delhi · Approximate area {row.lat}° N, {row.lon}° E</b>
       {Object.entries(row.counts).map(([label,count])=><p key={label}>{label} · {count}</p>)}
-      {row.targets?.map(t=><div key={t.key} style={{display:"flow-root"}}><PostMenu id={t.key}/>{t.title}</div>)}
+      {row.targets?.map(t=><div key={t.key} style={{display:"flow-root"}}><PostMenu id={t.key} owned={t.mine}/>{t.title}</div>)}
       <small>Grouped location · not an incident address</small>
     </article>:<article key={row._id} className="real-post">
-      <PostMenu id={"contribution:"+row._id}/>
+      <PostMenu id={"contribution:"+row._id} owned={row.mine}/>
       {row.author?<Author person={row.author}/>:<strong>Community contributor</strong>}
       <p>Approved contribution · {row.city}</p>
       <Story row={{...row,type:row.category,text:row.caption}}/>

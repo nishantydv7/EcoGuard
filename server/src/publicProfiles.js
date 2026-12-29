@@ -19,12 +19,13 @@ function card({published}){
 }
 
 // Batch the lookup; never pass ownerId through even for anonymous authors.
-export async function credit(db,items){
+export async function credit(db,items,viewer){
   if(!items.length)return [];
   const people=await db.collection('users').find({_id:{$in:items.map(row=>row.ownerId)},'published.slug':{$exists:true}},
     {projection:{published:1}}).toArray();
   const authors=new Map(people.map(p=>[String(p._id),card(p)]));
   return items.map(({ownerId,...item})=>{
+    if(viewer&&String(ownerId)===viewer)item.mine=true;
     const author=authors.get(String(ownerId));
     return author?{...item,author}:item;
   });
@@ -48,7 +49,7 @@ export function publicProfiles(router,db){
       db.collection('contributions').find({...filter,_id:{$nin:await hiddenIds(db,'contribution')}},{projection:{resourceId:1,date:1,category:1,caption:1,permission:1,'photos.name':1}}).sort({date:-1}).toArray()
     ]);
     const activities=[...reviews.map(r=>({type:'Visitor review',area:places.get(r.resourceId),date:r.date,text:r.text})),
-      ...contributions.map(r=>({type:'Contribution',...(req.canManageVisibility?{postId:'contribution:'+r._id}:{}),area:places.get(r.resourceId),date:r.date,text:r.caption,
+      ...contributions.map(r=>({type:'Contribution',...(String(person._id)===req.session.userId?{mine:true}:{}),...(req.canManageVisibility||String(person._id)===req.session.userId?{postId:'contribution:'+r._id}:{}),area:places.get(r.resourceId),date:r.date,text:r.caption,
         images:r.permission===true?r.photos.map(p=>'/api/contributions/'+r._id+'/photos/'+encodeURIComponent(p.name)):[]}))];
     const d=person.details;
     res.json({...card(person),activities,

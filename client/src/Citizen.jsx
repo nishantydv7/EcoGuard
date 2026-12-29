@@ -1,3 +1,4 @@
+import {PostMenu} from './Visibility';
 import {Loader} from './PullRefresh';
 import ReportLocation from './ReportLocation';
 import {Leaf,TriangleAlert,Camera} from 'lucide-react';
@@ -61,7 +62,7 @@ export default function Citizen({page,account,refresh}){
           <a href="#home">Back to Home</a><a href="#login">Log in again</a></>}
   </section></main>;
   const title={share:'Share a Contribution',reports:'My Contributions',report:'Report an Issue',logout:'Log out'}[page];
-  return <main className="page citizen">
+  return <main className="page citizen submissions">
     <h1>{title}</h1>
     {error && <p role="alert">{error}</p>}
     {!account ? <p>Checking account…</p> : account.error ?
@@ -78,7 +79,7 @@ export default function Citizen({page,account,refresh}){
         <div className="submission-tabs" role="group" aria-label="My submissions">
           {['Contributions','Reports'].map(label=><button key={label} aria-pressed={tab===label} onClick={()=>setTab(label)}>{label}</button>)}
         </div>
-        <div className="submission-list">{tab==='Contributions'?<Contributions compact key={version}/>:!error&&<ReportCards items={items}/>}</div>
+        <div className="submission-list">{tab==='Contributions'?<Contributions compact key={version}/>:!error&&<ReportCards items={items} onDelete={id=>setItems(list=>list.filter(r=>r._id!==id))}/>}</div>
       </> :
       <form onSubmit={submit}>
         {report ? <>
@@ -94,27 +95,20 @@ export default function Citizen({page,account,refresh}){
   </main>
 }
 
-export function ReportCards({items,onWithdraw}){
-  const [withdrawn,setWithdrawn]=useState([]),[busy,wait]=useState(false),[error,fail]=useState('');
-  async function withdraw(id){
-    if(busy||!window.confirm('Withdraw this report? It will no longer appear publicly. This cannot be undone.'))return;
-    wait(true);fail('');
-    try{
-      await request('reports/'+id+'/withdraw',{confirm:true});
-      setWithdrawn(ids=>[...ids,id]);onWithdraw?.();
-    }catch(e){fail(e.message)}
-    finally{wait(false)}
-  }
+export function ReportCards({items,onDelete}){
+  const [removed,setRemoved]=useState([]);
+  const visible=items?.filter(item=>!removed.includes(item._id));
   return <>
         {!items && <Loader/>}
-        {items?.length===0 && 'No reports submitted yet.'}
-        {error&&<p role="alert">{error}</p>}
-        {items?.map(item=>withdrawn.includes(item._id)?{...item,status:"withdrawn"}:item).map(item=><section key={item._id}>
-          <small><TriangleAlert size={17}/>{item.category} · {item.status}</small><h2>{item.title}</h2>
+        {visible?.length===0 && 'No reports submitted yet.'}
+        {visible?.map(item=><section key={item._id}>
+          <PostMenu id={'report:'+item._id} owned={!item.synthetic} onDelete={()=>{
+            setRemoved(ids=>[...ids,item._id]);onDelete?.(item._id);
+          }}/>
+          <small><TriangleAlert size={17}/>{item.category} · {item.status==='withdrawn'?'Archived':item.status}</small><h2>{item.title}</h2>
           {item.reviewReason && <p>Review: {item.reviewReason}</p>}
           <p>{item.description}</p>
           {item.location?.coordinates&&<p>Delhi · {item.location.coordinates.slice().reverse().join(", ")}</p>}{new Date(item.createdAt).toLocaleString()} · {item._id}
-          {item.status!=='withdrawn'&&!item.demo&&!item.synthetic&&<div><button type="button" disabled={busy} onClick={()=>withdraw(item._id)}>Withdraw report</button></div>}
         </section>)}
   </>;
 }
