@@ -1,3 +1,4 @@
+import {Loader} from './PullRefresh';
 import {HiddenPosts,PostMenu,usePosts} from './Visibility';
 import VisitorReviews from './VisitorReviews';
 import {SummaryAdmin} from "./PlaceSummary";
@@ -58,7 +59,7 @@ function Queue({owner,safety}){
       <button onClick={()=>{notify('');reload(n=>n+1)}}>Refresh</button>
     </div>
     <p role="status">{message}</p>
-    {!rows?'Loading reports…':!rows.length?'No matching reports.':rows.map(r=>
+    {!rows?<Loader/>:!rows.length?'No matching reports.':rows.map(r=>
       <section className="review-card" key={r._id}>
         <div className="review-meta">
           <span>{r.category}</span><span className={'area-badge '+r.status}>{r.status}</span>

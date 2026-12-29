@@ -1,3 +1,4 @@
+import {Loader} from './PullRefresh';
 import {registerPull} from './PullRefresh';
 import AnnualWater from './AnnualWater';
 import MapFilters from './MapFilters';
@@ -36,9 +37,8 @@ export function useWater(enabled,city){
       return res.json();
     }
     async function load(){
-      const {dates}=await get('summary');
-      const data=await get('samples?date='+(date||dates[0]));
-      if(!controller.signal.aborted)set({...data,dates});
+      const data=await get(date?'samples?date='+date:'samples');
+      if(!controller.signal.aborted)set(data);
     }
     const remove=registerPull(load);
     load().catch(()=>{if(!controller.signal.aborted)set({error:true})});
@@ -146,7 +146,7 @@ function Profile({station,collection,back}){
 
 export function WaterPanel({water}){
   const {result,active,choose,change,retry}=water;
-  if(!result)return <p className="water" role="status">Loading water records…</p>;
+  if(!result)return <p className="water" role="status"><Loader/></p>;
   if(result.error)return <p className="water" role="alert">Water records unavailable. <button onClick={retry}>Retry</button></p>;
   if(result.annual)return <AnnualWater water={water}/>;
   const {items,dates,date}=result;

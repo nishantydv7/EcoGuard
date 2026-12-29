@@ -9,7 +9,7 @@ function claim(video){
 export default function DemoClip({row,expanded}){
   const ref=useRef(null);
   const [failed,setFailed]=useState(false);
-  const src='/api/demo-media/'+row.video+'.mp4#t=0.1';
+  const src='/api/demo-media/'+row.video+'.mp4';
   useEffect(()=>{
     const video=ref.current;
     if(!video)return;
@@ -17,9 +17,10 @@ export default function DemoClip({row,expanded}){
     let visible=false,manual=false;
     const sync=()=>{
       if(!visible||document.hidden||(document.querySelector('dialog[open]')&&!video.closest('dialog[open]'))){
-        video.pause();return;
+        const active=playing===video&&!video.paused;
+        video.pause();if(active)queueMicrotask(()=>document.dispatchEvent(new Event('clip-left')));return;
       }
-      if(expanded||manual||motion.matches||navigator.connection?.saveData||!video.paused)return;
+      if((playing&&playing!==video&&!playing.paused)||expanded||manual||motion.matches||navigator.connection?.saveData||!video.paused)return;
       video.muted=true;
       video.play().catch(()=>{}); // Native controls remain usable if autoplay is denied.
     };
@@ -27,18 +28,21 @@ export default function DemoClip({row,expanded}){
     const stopAuto=()=>{if(!manual&&motion.matches)video.pause()};
     motion.addEventListener('change',stopAuto);
     const observer=new IntersectionObserver(([entry])=>{
-      visible=entry.intersectionRatio>=.6;
+      visible=entry.intersectionRatio>=(visible ? .22 : .6);
       sync();
-    },{threshold:[0,.6]});
+    },{threshold:[0,.22,.6]});
     observer.observe(video);
+    const resume=()=>{if(playing!==video)sync()};
     const modal=new MutationObserver(sync);
     modal.observe(document.body,{attributes:true,attributeFilter:['open'],subtree:true});
+    document.addEventListener('clip-left',resume);
     document.addEventListener('visibilitychange',sync);
     video.addEventListener('pointerdown',interact);
     video.addEventListener('keydown',interact);
     return ()=>{
       motion.removeEventListener('change',stopAuto);
       observer.disconnect();modal.disconnect();
+      document.removeEventListener('clip-left',resume);
       document.removeEventListener('visibilitychange',sync);
       video.removeEventListener('pointerdown',interact);
       video.removeEventListener('keydown',interact);

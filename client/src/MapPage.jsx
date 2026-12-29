@@ -1,3 +1,4 @@
+import {Loader} from './PullRefresh';
 import {historicalOrder,historicalValue} from './liveSort';
 import {hasReading} from '../../shared/availability.mjs';
 import MapFilters,{HistoryDates,Tour} from './MapFilters';
@@ -56,7 +57,7 @@ export default function MapPage(){
 }
 function CityMap({city,change}){
   const data=useHistoryData(undefined,city);
-  if(data.loading) return <main className="page" role="status">Loading stations…</main>;
+  if(data.loading) return <main className="page" role="status"><Loader/></main>;
   if(data.error) return <main className="page"><LocationSelector city={city} change={change}/><Failure retry={data.retry}/></main>;
   return <Explorer city={city} change={change} {...data}/>;
 }
@@ -73,10 +74,10 @@ export function NaturePage(){
   </main>;
 }
 
-function Explorer({city,change,mapped,summary}){
+function Explorer({city,change,mapped,summary,initial}){
   const [date,setDate] = useState(summary.defaultDate);
   const valid = date>=summary.range[0] && date<=summary.range[1];
-  const day = useHistoryData(valid?date:'',city);
+  const day = useHistoryData(valid?date:'',city,initial);
   const {air,weather} = day;
   const [query,setQuery] = useState('');
   const [previewing,preview]=useState(false);
@@ -130,7 +131,7 @@ function Explorer({city,change,mapped,summary}){
       </MapFilters>
       <div className="history" aria-live="polite">
         {!valid ? 'Choose a date within '+summary.range.join(' – ') :
-          day.loading ? 'Loading observations…' : day.error ? <Failure retry={day.retry}/> : <>
+          day.loading ? <Loader/> : day.error ? <Failure retry={day.retry}/> : <>
             {available.length>0&&<p>{[...air.values()].filter(r=>r.AQI!=null).length} calculated AQIs · missing AQI doesn’t rule out pollutant readings</p>}
             {!available.length && <div className="archive-gap"><strong>{air.size?'No valid daily readings on this date.':'No OpenAQ station records on this date.'}</strong>
               <p>Missing data does not mean clean air.</p>

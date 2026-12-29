@@ -8,10 +8,11 @@ const Posts=createContext(empty);
 export const usePosts=()=>useContext(Posts);
 
 export function PostProvider({page,children}){
+  const [needed,enable]=useState(page!=='map');
   const [data,set]=useState(empty);
   const [version,refresh]=useState(0);
   useEffect(()=>{
-    if(!['community','map','nature','admin'].includes(page))return;
+    if(!needed||!['community','map','nature','admin'].includes(page))return;
     let active=true,latest=0;
     async function load(){
       const n=++latest;
@@ -23,7 +24,7 @@ export function PostProvider({page,children}){
     const remove=registerPull(load);
     load().catch(()=>{if(active)set({...empty,error:true})});
     return ()=>{active=false;remove()};
-  },[page,version]);
+  },[page,version,needed]);
   function changed(key,hidden){
     if(page==='admin'){
       refresh(v=>v+1);
@@ -32,7 +33,7 @@ export function PostProvider({page,children}){
       refresh(v=>v+1);
     }
   }
-  return <Posts.Provider value={{...data,changed,version}}>{children}</Posts.Provider>;
+  return <Posts.Provider value={{...data,changed,version,enable}}>{children}</Posts.Provider>;
 }
 
 export function PostMenu({id,restore=false}){

@@ -1,3 +1,4 @@
+import {Loader} from './PullRefresh';
 import {Author,Examples} from './DemoCommunity';
 import {Camera} from "lucide-react";
 import {createContext,useContext,useEffect,useState} from 'react';
@@ -97,7 +98,7 @@ export function Contributions({compact=false,admin=false,resource,grid=false}){
   return <div className="community">
     {!compact&&!resource&&<h2>{admin?'Conservation review':'My contributions'}</h2>}
     {admin&&<p>Reject images with faces, private locations, identifying details or unclear rights. Never publish tests or personal details. Demo items always stay private.</p>}
-    <p role="status">{message||(!rows?'Loading contributions…':'')}</p>
+    <p role="status">{message||(!rows?<Loader/>:'')}</p>
     {rows?.length===0&&<p>{resource?'No approved member stories yet.':'No contributions yet.'}</p>}
     {grid&&<div className="activity-grid">{rows?.map(item=>
       <button key={item._id} onClick={()=>select(item)} aria-haspopup="dialog">

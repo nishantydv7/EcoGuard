@@ -1,3 +1,4 @@
+import {Loader} from './PullRefresh';
 import {setTheme} from './theme';
 import {ProfileInfo} from './ProfileInfo';
 import {VerifyExisting} from './Access';
@@ -25,18 +26,18 @@ export function AccountMenu({account,unread}){
       <a href="#profile"><UserRound size={18}/>My Profile</a>
       <a href="#messages"><MessageCircle size={18}/>Messages{unread>0&&<b className="message-count" aria-label={unread+" unread"}>{unread}</b>}</a>
       {['owner','admin'].includes(account.role)&&<a href="#admin"><ShieldCheck size={16} aria-hidden="true"/>{account.role==='owner'?'Owner':'Admin'}</a>}
-      <a href="#logout"><LogOut size={18}/>Log out</a>
       <button className="theme-toggle" onClick={()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark')}>
         <span><Moon size={18}/>Dark Theme</span><span><Sun size={18}/>Light Theme</span>
       </button>
+      <a href="#logout"><LogOut size={18}/>Log out</a>
     </div>
   </>;
 }
 
-function ProfileHeader({account,refresh}){
+function ProfileHeader({account,refresh,revision}){
   const dialog=useRef(null);
   const [counts,count]=useState(null);
-  useEffect(()=>{request('profile/counts').then(count).catch(()=>{})},[]);
+  useEffect(()=>{let active=true;request('profile/counts').then(data=>{if(active)count(data)}).catch(()=>{});return ()=>{active=false}},[revision]);
   const [editing,setEditing]=useState(false);
   const [saved,setSaved]=useState(false);
   useEffect(()=>{if(editing)dialog.current.showModal()},[editing]);
@@ -117,6 +118,11 @@ function Editor({account,refresh,dialog,onClose}){
     </div>
     <label>Display name<input required maxLength={60} autoComplete="name" disabled={busy} value={name} onChange={e=>setName(e.target.value)}/></label>
     <label>Cover photo · JPG or PNG, 2 MB / 16 MP maximum<input type="file" accept="image/jpeg,image/png" disabled={busy} onChange={e=>choose(e,true)}/></label>
+    <div className="banner-options" role="group" aria-label="Choose cover artwork">
+      {['/pine.webp','/terracotta.webp'].map((src,i)=><button type="button" disabled={busy} key={src}
+        aria-pressed={banner===src} onClick={()=>setCover({preview:src,upload:src})}>
+        <img src={src} alt={i?'Terracotta horse and Humayun’s Tomb':'Mountain pines and girl'}/></button>)}
+    </div>
     {banner&&<div className="cover-preview"><img alt="Cover preview" src={banner}/><button type="button" onClick={()=>{setCover(null);allowCover(false)}}>Remove cover</button></div>}
     <label>Bio<textarea name="bio" maxLength={240} defaultValue={account.details?.bio}/></label>
     <label>My city (private)<select name="privateCity" defaultValue={account.details?.city||''}><option value="">Not set</option><option>Delhi</option><option>Bengaluru</option></select></label>
@@ -144,7 +150,7 @@ function Editor({account,refresh,dialog,onClose}){
   </dialog>;
 }
 
-function Reports(){
+function Reports({onWithdraw}){
   const [items,setItems]=useState(null);
   const [error,setError]=useState('');
   useEffect(()=>{
@@ -153,12 +159,13 @@ function Reports(){
     return ()=>{active=false};
   },[]);
   return <div className="profile-reports"><h2>My reports</h2>
-    {error?<p role="alert">{error}</p>:<ReportCards items={items}/>}
+    {error?<p role="alert">{error}</p>:<ReportCards items={items} onWithdraw={onWithdraw}/>}
   </div>;
 }
 
 const tabs=['Contributions','Reports'];
 export default function Profile({account,refresh}){
+  const [revision,bump]=useState(0);
   const [tab,setTab]=useState(0);
   const start=useRef(null);
   function swipe(e){
@@ -168,11 +175,11 @@ export default function Profile({account,refresh}){
     const end=e.changedTouches[0],dx=end.clientX-point.clientX,dy=end.clientY-point.clientY;
     if(Math.abs(dx)>55&&Math.abs(dx)>2*Math.abs(dy))setTab(dx<0?1:0);
   }
-  if(!account)return <main className="page">Checking account…</main>;
+  if(!account)return <main className="page"><Loader/></main>;
   if(account.error)return <main className="page" role="alert">{account.error} <button onClick={()=>refresh()}>Retry</button></main>;
   if(!account.email)return <main className="page"><a href="#login?next=profile">Log in</a> to view your profile.</main>;
   return <main className="my-profile">
-    <ProfileHeader account={account} refresh={refresh}/>
+    <ProfileHeader revision={revision} account={account} refresh={refresh}/>
     <div className="profile-feed" onTouchStart={e=>{start.current=e.touches.length===1&&!e.target.closest('dialog')?e.touches[0]:null}}
       onTouchCancel={()=>{start.current=null}} onTouchEnd={swipe}>
       <div role="tablist" aria-label="My activity" onKeyDown={e=>{
@@ -186,7 +193,7 @@ export default function Profile({account,refresh}){
         </button>)}
       </div>
       {tabs.map((label,i)=><div key={label} role="tabpanel" tabIndex={0} id={'panel-'+i} aria-labelledby={'activity-'+i} hidden={tab!==i}>
-        {tab===i&&(i?<Reports/>:<Contributions grid/>)}
+        {tab===i&&(i?<Reports onWithdraw={()=>bump(n=>n+1)}/>:<Contributions grid/>)}
       </div>)}
     </div>
   </main>;

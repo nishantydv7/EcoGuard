@@ -1,3 +1,4 @@
+import {Loader} from './PullRefresh';
 import {Author,Examples} from './DemoCommunity';
 import {MessageSquareText} from 'lucide-react';
 import {useContext,useEffect,useState} from 'react';
@@ -43,7 +44,7 @@ export default function VisitorReviews({id,admin=false}){
     </div>}
     <p>{admin?'Approve nature-focused experiences only. Reject personal details, sensitive species locations, unsafe advice and unverified claims. Only approved genuine text and visit dates become public.':'Personal impressions, not scientific records. Dates refer to visits.'}</p>
     {error&&<p role="alert">{error}</p>}
-    <p role="status">{message||(!rows&&!error?'Loading reviews…':'')}</p>
+    <p role="status">{message||(!rows&&!error?<Loader/>:'')}</p>
     {!admin&&account?.email&&writing&&<form onSubmit={submit}>
       <label>Visit date<input type="date" name="date" required/></label>
       <label>What stood out about nature here?<textarea name="text" required maxLength={400} rows={3}/></label>

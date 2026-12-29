@@ -1,3 +1,4 @@
+import {Loader} from './PullRefresh';
 import {conversationTime} from './conversationTime';
 import {ArrowLeft,EllipsisVertical,RefreshCw,Send,Settings2} from 'lucide-react';
 import {usePullData} from './PullRefresh';
@@ -87,12 +88,11 @@ export default function Messages({query,refresh,incoming}){
     </div>:<div className="chat-row inbox-top"><h1>Messages</h1>
       {data?.rows&&<details ref={menu} className="requests" onKeyDown={e=>{if(e.key==='Escape')menu.current.open=false}}>
         <summary aria-label="Message request settings"><Settings2 size={20}/></summary>
-        <div>{[true,false].map(allow=><button key={String(allow)} disabled={busy} aria-pressed={data.allow===allow}
-          onClick={()=>{if(allow!==data.allow)run('preferences');else menu.current.open=false}}>
-          {allow?'Allow message requests':"Don't allow message requests"}</button>)}
+        <div><label style={{display:'flex',gap:8,alignItems:'center'}}><input type="checkbox" style={{width:'auto'}} disabled={busy} checked={!!data.allow} onChange={()=>run('preferences')}/>Allow message requests</label>
           <p>Verified members with public aliases only. Existing chats stay open unless blocked.</p></div>
       </details>}{refreshButton}</div>}
     {error&&<p role="alert">{error} <a href="#profile">My Profile</a></p>}
+    {!data&&!error&&<Loader/>}
     {note&&<p role="status">{note}</p>}
     {data?.rows&&<>
       {!data.alias&&<a href="#profile">Choose a public alias in My Profile to connect.</a>}

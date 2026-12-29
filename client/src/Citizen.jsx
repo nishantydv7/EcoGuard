@@ -1,5 +1,6 @@
+import {Loader} from './PullRefresh';
 import ReportLocation from './ReportLocation';
-import {Leaf,TriangleAlert,Camera,ArrowUpRight} from 'lucide-react';
+import {Leaf,TriangleAlert,Camera} from 'lucide-react';
 import {request} from "./request";
 export {request};
 import {Contributions,Share} from "./Community";
@@ -50,7 +51,7 @@ export default function Citizen({page,account,refresh}){
 
   if(page==='logout')return <main className="access signout"><section>
     <Leaf size={34} aria-hidden="true"/>
-    {!account?<p role="status">Checking session…</p>:account.error?<><p role="alert">{account.error}</p><button onClick={()=>refresh()}>Retry</button></>:
+    {!account?<p role="status"><Loader/></p>:account.error?<><p role="alert">{account.error}</p><button onClick={()=>refresh()}>Retry</button></>:
       email?<><h1>Log out of EcoGuard?</h1><p>Your saved contributions and reports will stay in your account.</p>
         <form onSubmit={submit}>
           {error&&<p role="alert">{error}</p>}
@@ -69,10 +70,10 @@ export default function Citizen({page,account,refresh}){
       reports ? <>
         {page==='share'?<div className="community">
           <a href="#reports">← My Contributions</a>
-          {!places?'Loading places…':places.length?<Share expanded places={places} onSubmitted={()=>reload(n=>n+1)}/>:<p role="alert">Place list unavailable. Refresh to retry.</p>}
+          {!places?<Loader/>:places.length?<Share expanded places={places} onSubmitted={()=>reload(n=>n+1)}/>:<p role="alert">Place list unavailable. Refresh to retry.</p>}
         </div>:<div className="submission-grid">
-          <a href="#report"><TriangleAlert/><strong>Report an Issue</strong><small>Flag waste or dumping in Delhi.</small><ArrowUpRight size={16}/></a>
-          <a href="#share"><Camera/><strong>Share a Contribution</strong><small>Share your conservation work.</small><ArrowUpRight size={16}/></a>
+          <a href="#report"><TriangleAlert/><strong>Report an Issue</strong></a>
+          <a href="#share"><Camera/><strong>Share a Contribution</strong></a>
         </div>}
         <div className="submission-tabs" role="group" aria-label="My submissions">
           {['Contributions','Reports'].map(label=><button key={label} aria-pressed={tab===label} onClick={()=>setTab(label)}>{label}</button>)}
@@ -93,15 +94,27 @@ export default function Citizen({page,account,refresh}){
   </main>
 }
 
-export function ReportCards({items}){
+export function ReportCards({items,onWithdraw}){
+  const [withdrawn,setWithdrawn]=useState([]),[busy,wait]=useState(false),[error,fail]=useState('');
+  async function withdraw(id){
+    if(busy||!window.confirm('Withdraw this report? It will no longer appear publicly. This cannot be undone.'))return;
+    wait(true);fail('');
+    try{
+      await request('reports/'+id+'/withdraw',{confirm:true});
+      setWithdrawn(ids=>[...ids,id]);onWithdraw?.();
+    }catch(e){fail(e.message)}
+    finally{wait(false)}
+  }
   return <>
-        {!items && 'Loading reports…'}
+        {!items && <Loader/>}
         {items?.length===0 && 'No reports submitted yet.'}
-        {items?.map(item=><section key={item._id}>
+        {error&&<p role="alert">{error}</p>}
+        {items?.map(item=>withdrawn.includes(item._id)?{...item,status:"withdrawn"}:item).map(item=><section key={item._id}>
           <small><TriangleAlert size={17}/>{item.category} · {item.status}</small><h2>{item.title}</h2>
           {item.reviewReason && <p>Review: {item.reviewReason}</p>}
           <p>{item.description}</p>
           {item.location?.coordinates&&<p>Delhi · {item.location.coordinates.slice().reverse().join(", ")}</p>}{new Date(item.createdAt).toLocaleString()} · {item._id}
+          {item.status!=='withdrawn'&&!item.demo&&!item.synthetic&&<div><button type="button" disabled={busy} onClick={()=>withdraw(item._id)}>Withdraw report</button></div>}
         </section>)}
   </>;
 }

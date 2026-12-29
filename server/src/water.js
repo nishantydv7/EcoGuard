@@ -103,7 +103,7 @@ export function waterRouter(db){
       return res.status(400).json({error:'Choose a date listed in the water summary.'});
     if(stationId!==undefined&&!samples.some(s=>s.id===stationId))
       return res.status(404).json({error:'Unknown water station.'});
-    const result={date,units,items:samples.filter(s=>s.date===date&&(!stationId||s.id===stationId))};
+    const result={date,dates,units,items:samples.filter(s=>s.date===date&&(!stationId||s.id===stationId))};
     if(res.locals.water.annual){
       result.annual=true;
       result.missing=[...new Set(samples.map(s=>s.name))].filter(name=>!samples.some(s=>s.date===date&&s.name===name));

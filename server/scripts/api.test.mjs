@@ -496,3 +496,16 @@ test('community cards enrich the same 40 simulated activities without renaming p
   assert.ok(activities.every(r=>r.demo&&r.status&&r.scene&&r.detail&&r.area&&r.date&&demoPeople.includes(r.author)));
   assert.ok(demoPeople.every(p=>!p.name.startsWith('Demo ')&&examples.some(r=>r.author===p)));
 });
+
+test('bundled monitoring and overview preserve city, readings and coverage',async()=>{
+  for(const city of ['Delhi','Bengaluru']){
+    const m=await json('monitoring?city='+city);
+    assert.deepEqual(m.summary,await json('summary?city='+city));
+    assert.deepEqual(m.stations,await json('stations?city='+city));
+    assert.deepEqual(m.air,(await json('air?city='+city+'&date='+m.date)).items);
+    assert.deepEqual(m.weather,(await json('weather?city='+city+'&date='+m.date)).items[0]);
+    assert.deepEqual((await json('monitoring?city='+city+'&date=2024-01-01')).air,[]);
+    const overview=await json('analytics/overview?city='+city);
+    assert.deepEqual(overview.result,await json('analytics/air?city='+city+'&from=2025-01-01&to=2025-12-31&interval=monthly'));
+  }
+});

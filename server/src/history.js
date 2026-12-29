@@ -59,6 +59,14 @@ export function historyRouter(db) {
     next();
   });
 
+  // One authenticated round trip for the current map, including its default day.
+  router.get('/monitoring',(req,res)=>{
+    const {summary,stations,air,weather}=res.locals.history;
+    const date=req.query.date??summary.defaultDate;
+    if(!validDate(date))return res.status(400).json({error:'Invalid date'});
+    res.json({...(req.query.date===undefined?{stations,summary}:{}),date,
+      air:air.filter(r=>r.date===date),weather:weather.find(r=>r.date===date)});
+  });
   router.get('/air-calendar',(req,res)=>{
     const {air,stations}=res.locals.history;
     const {stationId}=req.query;
@@ -83,6 +91,14 @@ export function historyRouter(db) {
     res.json({...result,insight:insight(summary.city,'Weather',year,result)});
   });
 
+  router.get('/analytics/overview',(req,res)=>{
+    const data=res.locals.history;
+    const {stations,summary}=data,year=summary.range[1].slice(0,4);
+    const from=year+'-01-01',to=year+'-12-31';
+    const result=analyze(data,from,to,stations.map(s=>s.stationId),'monthly');
+    result.insight=insight(summary.city,'Air',from+'/'+to,result);
+    res.json({summary,stations,result});
+  });
   router.get('/analytics/air',(req,res)=>{
     const data=res.locals.history;
     const {from,to,stationIds,interval='monthly'}=req.query;

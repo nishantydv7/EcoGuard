@@ -34,8 +34,8 @@ export function publicProfiles(router,db){
   const users=db.collection('users');
   router.get('/auth/community',async(req,res)=>{
     const {city}=req.query;
-    if(!['Delhi','Bengaluru',''].includes(city))return res.status(400).json({error:'Choose a city.'});
-    const people=await users.find({'published.city':city,'published.slug':{$exists:true}},
+    if(!['Delhi','Bengaluru','','all'].includes(city))return res.status(400).json({error:'Choose a city.'});
+    const people=await users.find({'published.city':city==='all'?{$in:['Delhi','Bengaluru']}:city,'published.slug':{$exists:true}},
       {projection:{published:1}}).sort({'published.alias':1}).limit(60).toArray();
     res.json(people.map(card));
   });

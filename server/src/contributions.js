@@ -62,13 +62,13 @@ export function contributions(router,db,isAdmin){
     res.status(201).json({id:insertedId,status:'pending'});
   });
   router.get('/contributions/community',async(req,res)=>{
-    const places=catalogue.filter(p=>p.city===req.query.city);
+    const places=catalogue.filter(p=>req.query.city==='all'||p.city===req.query.city);
     if(!places.length)return fail(res,400,'Choose a supported city.');
     const items=await rows.find({...await publicFilter(),resourceId:{$in:places.map(p=>p.id)}},
       {projection:{ownerId:1,resourceId:1,category:1,date:1,caption:1,permission:1,'photos.name':1}})
       .sort({date:-1,_id:1}).limit(60).toArray();
     res.json(await credit(db,items.map(({photos,permission,...item})=>({...item,
-      area:resourceNames.get(item.resourceId),status:'approved',demo:false,
+      city:places.find(p=>p.id===item.resourceId)?.city,area:resourceNames.get(item.resourceId),status:'approved',demo:false,
       images:permission?photos.map(p=>'/api/contributions/'+item._id+'/photos/'+p.name):[]}))));
   });
   router.get('/contributions/public/:resource',async(req,res)=>{

@@ -1,11 +1,11 @@
 import Directory from "./DemoCommunity";
 import Analytics from "./Analytics";
-import { Compass, Sprout, Wind, Trees, Map, ChartNoAxesCombined, ClipboardPlus, ArrowRight } from 'lucide-react';
+import { Compass, Sprout, Wind, Trees, Map, ChartNoAxesCombined, Users, ArrowRight } from 'lucide-react';
 const features = [
   ['map',Map,'My Air & Water','Explore air and water quality in your city.'],
   ['nature',Trees,'Nature Explorer','Discover parks, lakes and wildlife.'],
   ['analytics',ChartNoAxesCombined,'Analytics','Compare air, water and weather records.'],
-  ['reports',ClipboardPlus,'My Contributions','Report issues, share actions and track reviews.']
+  ['community',Users,'Community','Explore conservation projects and citizen reports.']
 ];
 function Page({title,subtitle,children}){
   return <main className="page"><div className="eco-hero"><h1>{title}</h1><p>{subtitle}</p></div>{children}</main>

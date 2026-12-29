@@ -1,5 +1,9 @@
 import {useEffect,useRef} from 'react';
 import './pull.css';
+import {Leaf} from 'lucide-react';
+export function Loader(){
+  return <span className="leaf-loader" role="status" aria-label="Loading"><Leaf size={24}/></span>;
+}
 
 // Only mounted, read-only loaders opt in. Never resubmit a form or reopen a thread.
 const loaders=new Set();
@@ -34,7 +38,7 @@ export default function PullRefresh({route}){
       root.classList.remove('pulling');
       root.classList.add('settling');
       draw(0);
-      timer=setTimeout(()=>{root.classList.remove('settling');el.className='pull-tree';busy=false},230);
+      timer=setTimeout(()=>{root.classList.remove('settling');el.className='pull-leaf';busy=false},230);
     }
     function begin(e){
       if(dragging)return settle();
@@ -65,20 +69,20 @@ export default function PullRefresh({route}){
       if(e.type==='touchcancel'||Number(el.style.getPropertyValue('--growth'))<1||!loaders.size)return settle();
       dragging=false;busy=true;
       draw(76);
-      el.setAttribute('aria-label','Refreshing');
+      el.classList.add('spinning');el.setAttribute('aria-label','Loading');
       try{
         const jobs=[...loaders];
         const results=await Promise.allSettled(jobs.map(fn=>fn()));
         if(results.some(result=>result.status==='rejected'))throw Error();
         if(!alive)return;
-        el.classList.add('bloom');
+        el.classList.remove('spinning');
         el.setAttribute('aria-label','Refreshed');
       }catch{
         if(!alive)return;
-        el.classList.add('failed');
+        el.classList.remove('spinning');el.classList.add('failed');
         el.setAttribute('aria-label','Refresh failed');
       }
-      timer=setTimeout(settle,el.classList.contains('failed')?1400:460);
+      timer=setTimeout(settle,el.classList.contains('failed')?1400:0);
     }
     document.documentElement.classList.add('can-pull');
     window.addEventListener('touchstart',begin,{passive:true});
@@ -93,12 +97,7 @@ export default function PullRefresh({route}){
       window.removeEventListener('touchend',end);window.removeEventListener('touchcancel',end);
     };
   },[route]);
-  return <div ref={indicator} className="pull-tree" role="status">
-    <svg viewBox="0 0 64 64" aria-hidden="true">
-      <path fill="currentColor" d="M12 39C-1 25 13 16 19 17C23-2 48 5 46 19C64 19 64 44 45 45H20Q14 44 12 39"/>
-      <path stroke="#704a32" strokeWidth="3" fill="none" strokeLinecap="round" d="M32 22V55M19 29L32 40L46 28M22 57L32 52L42 57"/>
-      <g fill="#bafa78"><path d="M32 26Q15 24 22 12Q36 13 32 26M40 32Q40 16 54 23Q53 36 40 32M23 37Q8 43 10 29Q21 26 23 37"/></g>
-      <path className="dust" stroke="#929c98" strokeWidth="4" strokeLinecap="round" d="M5 18h15M40 12h13M44 36h14M6 42h8"/>
-    </svg><span>Refresh failed</span>
+  return <div ref={indicator} className="pull-leaf" role="status">
+    <Leaf size={30}/><span>Refresh failed</span>
   </div>;
 }

@@ -27,12 +27,13 @@ function areaPopup(counts){
 }
 
 export default function ReportLayer({api,city}){
-  const {examples,version}=usePosts();
+  const {examples,version,enable}=usePosts();
   const [enabled,toggle]=useState(false);
   const [person,select]=useState(null);
   const [notice,setNotice]=useState('');
   useEffect(()=>{
     if(!enabled)return;
+    enable(true);
     let active=true;
     const layer=L.layerGroup().addTo(api.current.map);
     const issues=examples.filter(r=>r.type==='Issue'&&r.author.city===city);
@@ -50,7 +51,7 @@ export default function ReportLayer({api,city}){
     }
     for(const row of issues){
       const title='Demo / simulated · '+row.author.name+' · '+row.area;
-      const icon=L.divIcon({className:'example-pin',html:'Demo',iconSize:[48,25]});
+      const icon=L.divIcon({className:'example-pin',html:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg><span>Demo</span>',iconSize:[54,25]});
       const marker=L.marker(row.position,{title,icon,zIndexOffset:1600}).addTo(layer);
       marker.getElement().setAttribute('aria-label',title);
       marker.on('click',()=>select(row.author));

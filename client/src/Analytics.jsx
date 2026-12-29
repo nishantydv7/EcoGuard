@@ -1,5 +1,6 @@
+import {Loader} from './PullRefresh';
 import {registerPull} from './PullRefresh';
-import AnnualWater from './AnnualWater';
+import AnnualWater,{SiteBars} from './AnnualWater';
 import CityHeader from './CityHeader';
 import {oxygenPattern,assess} from './waterCriteria';
 import {useWater,reference as waterReference} from './Water';
@@ -11,12 +12,13 @@ import {Wind,Droplets,CloudSun,CircleHelp,Activity,CalendarDays,RadioTower,Chart
 import './analytics.css';
 
 const AnalyticsCity=createContext(null);
-function useStats(url){
+function useStats(url,initial){
   const city=useContext(AnalyticsCity);
   const [response,set]=useState({});
   const path=url.startsWith('analytics/reports')?url:scoped(url,city);
   const [attempt,retry]=useState(0);
   useEffect(()=>{
+    if(initial)return;
     const controller=new AbortController();
     const load=()=>fetch('/api/'+path,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])})
       .then(async r=>{
@@ -27,8 +29,9 @@ function useStats(url){
     const remove=registerPull(load);
     load().catch(()=>{if(!controller.signal.aborted)set({path,attempt,error:'Could not load data.'})});
     return ()=>{remove();controller.abort()};
-  },[path,attempt]);
-  if(response.path!==path||response.attempt!==attempt)return [null,<p role="status">Loading data…</p>];
+  },[path,attempt,initial]);
+  if(initial)return [initial,null];
+  if(response.path!==path||response.attempt!==attempt)return [null,<p role="status"><Loader/></p>];
   return [response.data,response.error&&<p role="alert">{response.error} <button onClick={()=>retry(attempt+1)}>Retry</button></p>];
 }
 const num=x=>x==null?'—':x.toLocaleString('en-IN',{maximumFractionDigits:1});
@@ -204,13 +207,13 @@ function Reports({simple}){
   </section>;
 }
 
-function Overview({stations,summary}){
+function Overview({stations,summary,initial}){
   const city=useContext(AnalyticsCity);
   const [year,choose]=useState(summary.range[1].slice(0,4));
   const interval="monthly";
   const from=year+"-01-01",to=year+"-12-31";
-  const [data,state]=useStats('analytics/air?'+new URLSearchParams({from,to,interval}));
-  const period=periodName(from)+' – '+periodName(to);
+  const [data,state]=useStats('analytics/air?'+new URLSearchParams({from,to,interval}),year===summary.range[1].slice(0,4)?initial:null);
+  const period='Jan–Dec '+year;
   return <>
     <div className="overview-period">
       <label>Year <select value={year} onChange={e=>choose(e.target.value)}>
@@ -261,7 +264,7 @@ function Insights({data,stations,period}){
     row.possible===new Date(Date.UTC(+row.label.slice(0,4),+row.label.slice(5),0)).getUTCDate()*stations.length)
     .sort((a,b)=>a.AQI.avg-b.AQI.avg):[];
   return <section className="facts overview-insights">
-    <small><Lightbulb size={18}/>Where to pay attention · {period}</small>
+    <small className="attention"><Lightbulb size={18}/>Where to pay attention <time>{period}</time></small>
     {months.length<2&&observed.length>1&&<div>
       <h2>{periodName(peak.label)} stood out in the available readings</h2>
       <p>The highest average in this chart was AQI {num(peak.AQI.avg)} from {num(peak.AQI.n)} station-days ({pct(peak.AQI.coverage)} coverage). Gaps and changing station coverage can affect this comparison.</p>
@@ -313,13 +316,13 @@ export default function Analytics(){
 }
 
 function Dashboard({city,view,startTour}){
-  const [summary,notice]=useStats('summary');
-  const [stations,state]=useStats('stations');
+  const [bundle,notice]=useStats('analytics/overview');
+  const {summary,stations,result}=bundle||{};
   const simple=view==='Overview';
   const [tour,showTour]=useState(()=>startTour||needsTour());
   return <>
     <p>OpenAQ · Calculated AQI, not live · 2017–2025 historical air · 2023–24 unavailable.</p>
-    {notice||state||(simple?<Overview summary={summary} stations={stations}/>:<>
+    {notice||(simple?<Overview initial={result} summary={summary} stations={stations}/>:<>
       <p>{summary.range.join(' – ')} · Calculated AQI from OpenAQ measurements (CPCB methodology), not live or an official city index.</p>
       <History summary={summary} stations={stations}/></>)}
     {!simple&&city==='Delhi'&&<Reports simple={simple} key={view}/>}
@@ -373,13 +376,18 @@ function WeatherPeriod({city,range,simple}){
   </>;
 }
 
+function sampleLabel(site,key,units){
+  const reading=site.readings[key];
+  return !reading||reading.status==='missing'?'Data unavailable':reading.raw+' '+(key==='pH'?'unitless':units[key]||'');
+}
+
 function Water({city,simple}){
   const water=useWater(true,city);
   const {result,change,retry}=water;
   const [metric,pick]=useState('DO');
   const lake=city==='Bengaluru';
-  const labels={DO:'Dissolved oxygen',BOD:'Biochemical oxygen demand',COD:'Chemical oxygen demand',pH:'Acidity / alkalinity'};
-  if(!result)return <p role="status">Loading water records…</p>;
+  const labels={DO:'Dissolved oxygen',BOD:'Biochemical oxygen demand',COD:'Chemical oxygen demand',pH:'Acidity / alkalinity',fecalColiform:'Fecal coliform',phosphate:'Phosphate',ammoniacalNitrogen:'Ammoniacal nitrogen'};
+  if(!result)return <p role="status"><Loader/></p>;
   if(result.error)return <p role="alert">{city} water records unavailable. <button onClick={retry}>Retry</button></p>;
   if(result.annual)return <AnnualWater water={water} analytics simple={simple}/>;
   const {date,dates,items,units}=result;
@@ -397,22 +405,21 @@ function Water({city,simple}){
     <Brief item={result.insight}/>
     <div className="metrics water-totals">
       <section><small>Sites sampled</small><strong>{items.length}</strong>{periodName(date)}</section>
-      <section><small>Sites with {metric}</small><strong>{rows.filter(r=>r.reading.status==='recorded').length}</strong>Numeric results only</section>
+      <section><small>Sites with {metric.length<=3?metric:labels[metric]}</small><strong>{rows.filter(r=>r.reading.status==='recorded').length}</strong>Numeric results only</section>
       <section><small>Low oxygen + high demand</small><strong>{paired.length?paired.filter(r=>r.pair.triggered).length+' of '+paired.length:'No pairs'}</strong>Sites with both tests</section>
     </div>
-    {!simple&&<section className="sample-section">
-      <div className="ends"><h2>Compare sites</h2><Tabs choices={Object.keys(labels)} value={metric} set={pick}/></div>
+    <section className="sample-section">
+      <div className="ends"><h2>Compare sites</h2><select aria-label="Water parameter" value={metric} onChange={e=>pick(e.target.value)}>{Object.entries(labels).map(([k,title])=><option key={k} value={k}>{k.length<=3?k:title}</option>)}</select></div>
       <p>{labels[metric]} · {metric==='pH'?'unitless':units[metric]}</p>
       <p>{lake?<a href={waterReference} target="_blank" rel="noreferrer">CPCB Class C screening only, not a lake classification ↗</a>:'DPCC Class C report criteria'} · {assess(date,metric,rows[0].reading).criterion}</p>
-      {rows.map(({site,reading})=>{
-        const check=assess(date,metric,reading);
-        return <div className="sample-line" key={site.id}>
-          <a href={site.url} target="_blank" rel="noreferrer">{site.name} · {periodName(date)} ↗</a>
-          <strong>{reading.raw??'No reading available'}</strong>
-          <span className={check.tone}>{check.label}</span>
-        </div>;
-      })}
-    </section>}
+      <SiteBars key={date} items={items} read={s=>s.readings[metric]?.value}
+        label={s=>sampleLabel(s,metric,units)}
+        details={s=><>
+          <a href={s.url} target="_blank" rel="noreferrer">{periodName(date)} · Sample report ↗</a>
+          {Object.keys(s.readings).map(k=><p key={k}>{labels[k]||k}: {sampleLabel(s,k,units)}</p>)}
+          <p>{assess(date,metric,s.readings[metric]).label}</p>
+        </>}/>
+    </section>
     <section className="facts">
       <h2>Sites with low oxygen and high demand</h2>
       <p>High demand for oxygen during decomposition can leave less for aquatic life. We flag only the same sample with BOD above 3 mg/L and DO below {lake?4:5} mg/L. This does not identify the cause.</p>

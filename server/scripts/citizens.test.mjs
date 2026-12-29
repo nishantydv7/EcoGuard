@@ -764,3 +764,36 @@ test('verified owner visibility: public surfaces, media, audit and restore',{ski
   assert.deepEqual(await get(path,a),[]);
   assert.equal(await db.collection('citizenReports').countDocuments(),2);
 });
+
+test('own report withdrawal, combined feed and consented cover presets',{skip:!process.env.TEST_MONGODB_URI},async t=>{
+  const client=await new MongoClient(process.env.TEST_MONGODB_URI).connect();
+  const db=client.db('eco_test_'+randomBytes(10).toString('hex'));
+  t.after(async()=>{try{await db.dropDatabase()}finally{await client.close()}});
+  const call=await api(t,{db,client});
+  const register=async email=>(await call('auth/register',{email,password:randomBytes(20).toString('hex')},'',201)).cookie;
+  const a=await register('a@example.org'),b=await register('b@example.org');
+  const community={city:'Delhi',alias:'Reader',shareAvatar:false};
+  const details={city:'Delhi',bio:'',interests:'',shareDetails:false,shareCover:false};
+  for(const cover of ['/pine.webp','/terracotta.webp']){
+    await call('auth/profile',{name:'Reader',cover,community,details},a);
+    assert.equal((await call('auth/me',undefined,a)).data.cover,cover);
+    const [person]=(await call('auth/community?city=all',undefined,b)).data;
+    const url='auth/community/'+person.slug;
+    assert.equal((await call(url,undefined,b)).data.cover,undefined);
+    await call('auth/profile',{name:'Reader',community,details:{...details,shareCover:true}},a);
+    assert.equal((await call(url,undefined,b)).data.cover,cover);
+  }
+  await call('auth/profile',{name:'Reader',cover:'/unapproved.webp'},a,400);
+  const {id}=(await call('reports',report,a,201)).data;
+  const path='reports/'+id+'/withdraw',yes={confirm:true};
+  await db.collection('citizenReports').updateOne({title:report.title},{$set:{status:'verified',history:[{status:'verified'}]}});
+  await call(path,yes,'',401);
+  await call(path,yes,b,404);
+  await call(path,{},a,400);
+  assert.equal((await call('reports/public',undefined,b)).data.length,1);
+  await call(path,yes,a);
+  await call(path,yes,a,404);
+  assert.deepEqual((await call('reports/public',undefined,b)).data,[]);
+  assert.equal((await call('reports',undefined,a)).data[0].status,'withdrawn');
+  assert.equal((await call('profile/counts',undefined,a)).data.reports,0);
+});

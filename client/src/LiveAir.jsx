@@ -1,3 +1,4 @@
+import {Loader} from './PullRefresh';
 import {liveSort} from './liveSort';
 import MapFilters from './MapFilters';
 import AqiPreview from "./AqiPreview.jsx";
@@ -86,7 +87,7 @@ export function LivePanel({live}){
   return <section className="air-profile live-profile">
     <h2>{live.city} · CPCB feed</h2>
     <div className="water-note" role="status">
-      {!data?'Checking the latest report…':<>
+      {!data?<Loader/>:<>
         <b>{{recent:'Latest readings',cached:'Cached snapshot',stale:'Stale snapshot',unavailable:'Feed unavailable'}[data.status]}</b>
         {data.fetchedAt&&<><br/>Last updated {time(data.fetchedAt)}</>}
         {data.reason&&<> {messages[data.reason]}</>}

@@ -7,6 +7,20 @@ function value(site,key){
   return Number.isFinite(site[key])?site[key].toLocaleString('en-IN',{maximumFractionDigits:4})+' '+site.units[key]:'Data unavailable';
 }
 
+// Fixed zero baseline. Length compares like measurements, not safety.
+export function SiteBars({items,read,label,details}){
+  const max=Math.max(0,...items.map(s=>read(s)).filter(Number.isFinite));
+  return <div className="site-bars">{items.map(site=>{
+    const n=read(site);
+    return <details key={site.id}>
+      <summary><strong>{site.name}</strong> · {label(site)}
+        {Number.isFinite(n)&&<span aria-hidden="true"><i style={{width:(max?100*n/max:0)+'%'}}/></span>}
+      </summary>
+      {details(site)}
+    </details>;
+  })}</div>;
+}
+
 export default function AnnualWater({water,analytics=false,simple=false}){
   const {result,active,choose,change}=water;
   const {items,dates,date,missing}=result;
@@ -27,7 +41,9 @@ export default function AnnualWater({water,analytics=false,simple=false}){
       <label>Compare sites <select value={metric} onChange={e=>set(e.target.value)}>
         {Object.entries(metrics).map(([key,title])=><option key={key} value={key}>{title}</option>)}
       </select></label>
-      {items.map(s=><div className="sample-line" key={s.id}><span>{s.name}</span><strong>{value(s,metric)}</strong></div>)}
+      <SiteBars key={date} items={items} read={s=>s[metric]} label={s=>value(s,metric)}
+        details={s=><><b>Annual · {s.year}</b>{Object.entries(metrics).map(([key,title])=>
+          <p key={key}>{title}: {value(s,key)}</p>)}</>}/>
     </section>:!active&&<>
       <p>Choose a site. Pins show approximate locations, not water safety.</p>
       {items.map(s=><button className="water-row" key={s.id} onClick={()=>choose(s)}>

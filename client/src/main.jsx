@@ -1,3 +1,4 @@
+import {Loader} from './PullRefresh';
 import './theme';
 import {PostProvider} from './Visibility';
 import PullRefresh from './PullRefresh';
@@ -67,6 +68,7 @@ function App(){
       location.replace(target==='logout'?'#home':'#login?next='+safeDestination(target));
   },[gated,account,target]);
   const returnPage=safeDestination(new URLSearchParams(query).get('next'));
+  const compact=page==='community'||page==='analytics';
   const [panel,setPanel]=useState(null);
   const [revisionKey,bump]=useState(0);
   const refreshNotices=()=>bump(v=>v+1);
@@ -74,17 +76,17 @@ function App(){
   const items=snapshot?.account===account?snapshot?.rows:null;
   useEffect(()=>{
     let active=true;
-    if(account?.email)request("notices").then(rows=>{if(active)store({account,rows})}).catch(()=>{if(active)store({account,rows:false})});
+    if(!compact&&account?.email)request("notices").then(rows=>{if(active)store({account,rows})}).catch(()=>{if(active)store({account,rows:false})});
     else store(null);
     return ()=>{active=false};
-  },[account,revisionKey,route,panel==="updates"]);
+  },[account,compact,revisionKey,route,panel==="updates"]);
   useEffect(()=>{
-    if(!account?.email)return;
+    if(compact||!account?.email)return;
     const check=()=>{if(!document.hidden)refreshNotices()};
     const timer=setInterval(check,20000);
     document.addEventListener('visibilitychange',check);
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',check)};
-  },[account]);
+  },[account,compact]);
   const unread=(items||[]).filter(item=>item.thread&&item.unread);
   const messageCount=unread.reduce((sum,item)=>sum+item.count,0);
   const count=items?items.reduce((n,item)=>n+(item.unread?(item.count||1):0),0):0;
@@ -106,12 +108,12 @@ function App(){
   }
   return <>
     {['analytics','community','messages'].includes(page)&&<PullRefresh key={route} route={route}/>}
-    <header>
+    <header className={compact?"compact-nav":""}>
       <Brand/>
       <nav>{Object.entries(links).filter(([k])=>k!=='admin'||['admin','owner'].includes(account?.role)).map(([k,v])=>link(k,k==='admin'&&account.role==='admin'?'Admin':v))}</nav>
-      <button className="updates" aria-label={count?"Notifications, "+count+" unread":"Notifications"} aria-haspopup="dialog" onClick={()=>setPanel('updates')}><Bell size={21}/>{count>0&&<b>{count}</b>}</button>
+      <button className="updates" aria-label={count?"Notifications, "+count+" unread":"Notifications"} aria-haspopup="dialog" onClick={()=>account?.email?setPanel('updates'):location.hash='#login'}><Bell size={21}/>{count>0&&<b>{count}</b>}</button>
       {!account?.email&&<a className="header-login" href="#login">Log in</a>}
-      <button className="primary" aria-label="Contribute" aria-haspopup="dialog" onClick={()=>setPanel('create')}><Plus size={18}/>Contribute</button>
+      <button className="primary" aria-label="Contribute" aria-haspopup="dialog" onClick={()=>account?.email?setPanel('create'):location.hash='#login'}><Plus size={18}/>Contribute</button>
       {account?.email&&<AccountMenu account={account} unread={messageCount}/>}
     </header>
     <nav className="dock" aria-label="Primary">
@@ -130,7 +132,7 @@ function App(){
     </nav>
     {panel&&<Sheet items={items} refresh={refreshNotices} key={panel+account?.email} create={panel==='create'} signedIn={!!account?.email} close={()=>setPanel(null)}/>}
     <PostProvider page={page} key={page+account?.email}>
-    {page==="messages"?<Messages key={route+account.email} query={query} incoming={messageCount} refresh={refreshNotices}/>:page==="checking"?<main className="page" role="status">{account?.error?<>{account.error} <button onClick={()=>refresh()}>Retry</button></>:'Checking session…'}</main>:page==='profile'?<Profile key={account?.email} account={account} refresh={refresh}/>:page==='admin'?<Admin key={route} account={account} safety={query==="safety"}/>:page==='map'||page==='nature'?<Account.Provider value={account}>{page==='nature'?<NaturePage/>:<MapPage/>}</Account.Provider>:['login','register','verify-email'].includes(page)?<Access key={route} {...{page,refresh,returnPage}}/>:['logout','reports','report','share'].includes(page)?<Account.Provider value={account}><Citizen key={page+account?.email} page={page} account={account} refresh={refresh}/></Account.Provider>:<Pages page={page} key={page}/>}
+    {page==="messages"?<Messages key={route+account.email} query={query} incoming={messageCount} refresh={refreshNotices}/>:page==="checking"?<main className="page" role="status">{account?.error?<>{account.error} <button onClick={()=>refresh()}>Retry</button></>:<Loader/>}</main>:page==='profile'?<Profile key={account?.email} account={account} refresh={refresh}/>:page==='admin'?<Admin key={route} account={account} safety={query==="safety"}/>:page==='map'||page==='nature'?<Account.Provider value={account}>{page==='nature'?<NaturePage/>:<MapPage/>}</Account.Provider>:['login','register','verify-email'].includes(page)?<Access key={route} {...{page,refresh,returnPage}}/>:['logout','reports','report','share'].includes(page)?<Account.Provider value={account}><Citizen key={page+account?.email} page={page} account={account} refresh={refresh}/></Account.Provider>:<Pages page={page} key={page}/>}
     </PostProvider>
   </>;
 }

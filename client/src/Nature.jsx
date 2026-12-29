@@ -1,3 +1,4 @@
+import {Loader} from './PullRefresh';
 import photos from './photos';
 import VisitorReviews from './VisitorReviews';
 import {ApprovedSummary} from "./PlaceSummary";
@@ -145,7 +146,7 @@ export function NaturePanel({nature}){
     <div className="place-types" role="group" aria-label="Place type">
       {Object.keys(groups).filter(c=>!groups[c].length||data?.some(p=>groups[c].includes(p.category))).map(c=><button key={c} aria-pressed={category===c} onClick={()=>filter(c)}>{c}</button>)}
     </div>
-    {error?<p role="alert">Places unavailable. Refresh to retry.</p>:!data?<p role="status">Loading places…</p>:<>
+    {error?<p role="alert">Places unavailable. Refresh to retry.</p>:!data?<p role="status"><Loader/></p>:<>
       <small role="status">{places.length} of {data.length} places · {city} pilot, not a complete inventory</small>
       {!places.length&&<button onClick={()=>{search('');filter('All places')}}>No matches · Clear filters</button>}
       {places.map(p=><button className="place-row" id={'place-'+p.id} key={p.id} onClick={()=>choose(p)}>
@@ -170,7 +171,7 @@ function Profile({place}){
     if(matchMedia('(max-width:760px)').matches)window.scrollTo(0,0);
   },[]);
   return <article className="nature place-profile" ref={panel} tabIndex={-1} aria-label={place.name}>
-    {error?<p role="alert">Details unavailable. Go back and select again to retry.</p>:!data?<p role="status">Loading {place.name}…</p>:<>
+    {error?<p role="alert">Details unavailable. Go back and select again to retry.</p>:!data?<p role="status"><Loader/></p>:<>
       <PlaceCards data={data}/>
       <ApprovedSummary id={place.id}/>
       <VisitorReviews id={place.id}/>

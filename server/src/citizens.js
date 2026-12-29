@@ -117,6 +117,7 @@ export async function citizens({db,client},secret,adminId=process.env.ADMIN_USER
       update.$set.details={bio:d.bio.trim(),interests:d.interests.trim(),city:d.city,shareDetails:d.shareDetails,shareCover:d.shareCover};
     }
     if(body.cover===null)update.$unset={cover:1};
+    else if(['/pine.webp','/terracotta.webp'].includes(body.cover))update.$set.cover=body.cover;
     else if(body.cover!==undefined){
       try{update.$set.cover='data:image/jpeg;base64,'+(await sanitizePhoto(body.cover)).bytes.toString('base64')}
       catch{return res.status(400).json({error:'Choose a valid cover image up to 2 MB and 16 MP.'})}
@@ -190,6 +191,15 @@ export async function citizens({db,client},secret,adminId=process.env.ADMIN_USER
     const report={...fields,ownerId:req.ownerId,createdAt:new Date(),status:'pending'};
     const {insertedId}=await reports.insertOne(report);
     res.status(201).json({id:insertedId,status:report.status});
+  });
+  router.post('/reports/:id/withdraw',async(req,res)=>{
+    if(!/^[a-f0-9]{24}$/.test(req.params.id)||req.body?.confirm!==true)
+      return res.status(400).json({error:'Confirm withdrawal of this report.'});
+    const result=await reports.updateOne({_id:new ObjectId(req.params.id),ownerId:req.ownerId,
+      synthetic:{$ne:true},demo:{$ne:true},status:{$in:['pending','verified','resolved','rejected']}},
+      {$set:{status:'withdrawn',withdrawnAt:new Date()}});
+    if(!result.modifiedCount)return res.status(404).json({error:'Report unavailable or already withdrawn.'});
+    res.json({status:'withdrawn'});
   });
   router.get('/reports',async(req,res)=>{
     res.json(await reports.find({ownerId:req.ownerId},{projection:{ownerId:0,history:0}}).sort({createdAt:-1}).toArray());
