@@ -1,0 +1,36 @@
+.access{display:grid;place-items:center;min-height:calc(100dvh - var(--head));padding:32px 14px;background-color:#edf8f3;color:#193d35;--accent:#08634e}
+.access section{width:min(100%,405px);min-width:0;background:white;border-radius:20px;padding:clamp(21px,5vw,36px);box-shadow:0 14px 48px #143d3021}
+.access h1{font-size:clamp(24px,5vw,31px);margin:14px 0 5px}
+.access p{font-size:15px;line-height:1.55;margin:8px 0 22px}
+.access label,.access a,.access button{display:block;font-size:15px;font-weight:600}
+.access input,.access button{width:100%;border-radius:10px;min-height:47px;margin:7px 0 18px}
+.access input{font-size:16px;padding:10px;border:1px solid #79978f;color:inherit;background:transparent}
+.access [name=code]{font-size:24px;letter-spacing:.32em;text-align:center}
+.access a,.access svg,.access button{color:var(--accent)}
+.access a,.access button{text-align:center}
+.access form button{background:var(--accent);color:#fff;border-radius:25px}
+.access button:disabled{opacity:.65;cursor:wait}
+.access [role=alert]{color:#b12525}
+:where(html[data-theme="dark"]){
+ .access{background-color:#0a2620;color:#edf9f5;--accent:#93f2ce;color-scheme:dark}
+ .access section{background:#143730}
+ .access form button{color:#10362a}
+ .access [role=alert]{color:#ffbbaa}
+}
+.access form{background:transparent;border:0;padding:0}
+.access{position:relative;isolation:isolate;grid-template-columns:minmax(0,1fr)}
+.access::before{content:"";position:absolute;inset:0;background:url('./valley.svg') center bottom / 100% 100% no-repeat;opacity:.57;z-index:-1}
+.access section{text-align:center}
+.access label{text-align:left}
+.access form button{justify-content:center}
+.access p{overflow-wrap:anywhere}
+.access section>svg{display:block;margin:auto}
+@media(max-width:690px){
+ .access{padding-block:42px 148px}
+ .access::before{background-size:100% 155px}
+}
+:where(html[data-theme="dark"]){.access::before{opacity:.34}}
+.access::after{content:"";position:absolute;z-index:-2;right:15%;top:16%;width:10vw;max-width:145px;aspect-ratio:1;border-radius:50%;background:#edba5d99}
+@media(max-width:690px){.access::after{top:auto;bottom:100px;right:13%;width:36px}}
+.signout a{padding:12px;border-radius:24px;border:1px solid currentColor;margin-top:12px}
+.signout a:hover{text-decoration:none;background:#51b28d22}

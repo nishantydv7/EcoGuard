@@ -1,0 +1,186 @@
+import CityHeader from './CityHeader';
+import {ranked} from './priority';
+import {ProfileInfo} from './ProfileInfo';
+import {ChatLink} from "./Messages";
+import ActivityArt from './ActivityArt';
+import {useEffect,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
+import {demoPeople,examples} from './demoPeople';
+import {myCity} from './history';
+import {request} from './request';
+import './demo.css';
+
+function Portrait({person}){
+  if(!person.demo)return person.avatar?<img className="demo-face" src={person.avatar} alt=""/>:
+    <span className="demo-face" aria-hidden="true">{person.name[0]}</span>;
+  if(person.index===24)return <span className="demo-face" aria-hidden="true">P</span>;
+  const {index}=person,extra=index>=20;
+  const col=extra?2:4,rows=extra?2:5,i=index%20;
+  return <span className="demo-face" aria-hidden="true" style={{
+    backgroundImage:extra?'url(/community-extra.jpg)':'url(/community-demo.jpg)',
+    backgroundSize:col*100+'% '+rows*100+'%',
+    backgroundPosition:(i%col)*100/(col-1)+'% '+Math.floor(i/col)*100/(rows-1)+'%'
+  }}/>;
+}
+
+function Badge(){return <span className="sim-badge">Demo</span>}
+function Story({row}){
+  return <>
+    {row.demo&&row.title&&<><h3>{row.title}</h3><ActivityArt row={row} expanded/></>}
+    <small>{row.demo?'Demo / simulated · ':''}{row.type} · {row.date} · {row.area}</small>
+    <p>{row.text}</p>
+    {row.demo&&row.detail&&<><p>{row.detail}</p><strong>Simulated status · {row.status}</strong></>}
+    {!row.title&&row.image!==undefined&&<figure className="example-image">
+      <div style={{backgroundPosition:(row.image%2)*100+'% '+Math.floor(row.image/2)*100+'%'}}/>
+      <figcaption>AI illustration · simulated activity, not evidence</figcaption>
+    </figure>}
+    {row.images?.map(src=><img key={src} loading="lazy" src={src} alt="Approved contribution"/>)}
+  </>;
+}
+
+export function PublicProfile({person,close}){
+  const ref=useRef(null);
+  const [profile,set]=useState(null);
+  useEffect(()=>{
+    if(!ref.current.open)ref.current.showModal();
+    let active=true;
+    if(person.demo)set({...person,activities:examples.filter(row=>row.author===person)});
+    else request('auth/community/'+person.slug).then(data=>{if(active)set(data)}).catch(()=>{if(active)set(false)});
+    return ()=>{active=false};
+  },[person]);
+  return createPortal(<dialog ref={ref} className="public-preview" aria-label="Community profile" onClose={close}
+    onKeyDown={e=>{if(e.key==='Escape')e.currentTarget.close()}}>
+    <button className="preview-close" onClick={()=>ref.current.close()}>Close</button>
+    {!profile?<p role="status">{profile===false?'Profile no longer available.':'Opening profile…'}</p>:<>
+      <div className="profile-sky">{profile.cover&&<img src={profile.cover} alt=""/>}</div>
+      <Portrait person={profile}/><h2>{profile.name} {profile.demo&&<Badge/>}</h2>
+      <ProfileInfo bio={profile.bio} interests={profile.interests} joined={profile.joined}
+        counts={profile.demo?null:{contributions:profile.activities.filter(a=>a.type==='Contribution').length,reviews:profile.activities.filter(a=>a.type==='Visitor review').length}}/>
+      {!profile.demo&&profile.slug&&<ChatLink slug={profile.slug}/>}
+      <small>{profile.city||'City not shared'} · {profile.demo?(profile.index===24?'Demo / simulated':'Demo / simulated · AI portrait'):'Public profile'}</small>
+      {['Contribution','Visitor review','Issue'].map((type,i)=>{
+        const rows=profile.activities.filter(row=>row.type===type);
+        if(!profile.demo&&type==='Issue')return null;
+        return <section key={type}><h3>{['Contributions','Visitor reviews','Reports'][i]}</h3>
+          {!rows.length&&<p>No public entries.</p>}
+          {rows.map((row,n)=><article key={n}><Story row={row}/></article>)}
+        </section>;
+      })}
+    </>}
+  </dialog>,document.body);
+}
+
+export function Author({person}){
+  const [open,set]=useState(false);
+  if(!person)return null;
+  return <>
+    <button className="author-link" aria-haspopup="dialog" onClick={()=>set(true)}>
+      <Portrait person={person}/><span>{person.name}</span>{person.demo&&<Badge/>}
+    </button>
+    {open&&<PublicProfile person={person} close={()=>set(false)}/>}
+  </>;
+}
+
+function ActivityCard({row}){
+  const [open,setOpen]=useState(false);
+  const ref=useRef(null);
+  useEffect(()=>{if(open)ref.current.showModal()},[open]);
+  return <article className="action-card">
+    <Author person={row.author}/>
+    <button className="open-story" onClick={()=>setOpen(true)} aria-haspopup="dialog">
+      <ActivityArt row={row}/>
+      <small>{row.area}, {row.author.city} · {row.date}</small>
+      <strong>{row.title}</strong>
+      <span>{row.text}</span><span>{row.detail}</span>
+      <b>{row.status} · View details →</b>
+    </button>
+    {open&&createPortal(<dialog onClose={()=>setOpen(false)} className="public-preview story-detail" ref={ref} aria-label={row.title}
+      onKeyDown={e=>{if(e.key==='Escape')ref.current.close()}}>
+      <button className="preview-close" onClick={()=>ref.current.close()}>Close</button>
+      <Author person={row.author}/>
+      <small>{row.author.city} · Simulated example</small>
+      <Story row={row}/>
+    </dialog>,document.body)}
+  </article>;
+}
+
+export function Examples({place,type,city,sort="Latest"}){
+  return ranked(examples.filter(row=>row.type===type&&(place?row.resourceId===place:row.author.city===city))
+    ,sort,true)
+    .map(row=>row.title?<ActivityCard key={row.title} row={row}/>:<article className="example-card" key={row.author.index}>
+      <Author person={row.author}/><Story row={row}/>
+    </article>);
+}
+
+export default function Directory(){
+  const [city,choose]=useState(myCity);
+  const [type,filter]=useState('Contribution');
+  const [members,set]=useState(null);
+  const sort='Priority';
+  const intro=useRef(null);
+  useEffect(()=>{
+    function fade(){
+      const el=intro.current;
+      const top=el.getBoundingClientRect().top+window.scrollY;
+      const progress=Math.min(1,window.scrollY/Math.max(1,top+el.offsetHeight));
+      el.style.setProperty('--intro',1-progress);
+    }
+    fade();
+    window.addEventListener('scroll',fade,{passive:true});
+    return ()=>window.removeEventListener('scroll',fade);
+  },[]);
+  useEffect(()=>{
+    let active=true;
+    request('auth/community?city='+city).then(data=>{if(active)set(data)}).catch(()=>{if(active)set(false)});
+    return ()=>{active=false};
+  },[city]);
+  return <main className="page directory-page">
+    <a className="community-home" href="#home">← Home</a>
+    <CityHeader title="Community" optional city={city} choose={value=>{set(null);choose(value)}}/>
+    <p className="intro-copy" ref={intro}><span>Meet people who choose to share their public activity. Demo profiles and their stories are fictional.</span></p>
+    {city&&<>
+      <div className="story-filters" role="group" aria-label="Community activity">
+        {['Contribution','Issue'].map(t=><button key={t} aria-pressed={type===t} onClick={()=>filter(t)}>{t==='Contribution'?'Conservation contributions':'Issue reports'}</button>)}
+      </div>
+      <PublicActivity key={city+type} city={city} type={type} sort={sort}/>
+      <p className="demo-disclosure"><Badge/> Simulated examples in {city}. Not verified incidents or environmental data.</p>
+      <div className="action-grid"><Examples type={type} city={city} sort={sort}/></div>
+    </>}
+    <h2>Public profiles</h2>
+    {!members?<p>{members===false?'Member directory unavailable.':'Loading…'}</p>:!members.length?<p>No public profiles here yet.</p>:
+      <div className="people">{members.map(p=><Author key={p.slug} person={p}/>)}</div>}
+    <a href="#profile">Manage your visibility in My Profile</a>
+    {city&&<>
+      <h2>Demo / simulated · {city}</h2>
+      <div className="people">{demoPeople.filter(p=>p.city===city).map(p=><Author key={p.index} person={p}/>)}</div>
+
+    </>}
+  </main>;
+}
+
+function PublicActivity({city,type,sort}){
+  const [rows,set]=useState(null);
+  const issues=type==='Issue';
+  useEffect(()=>{
+    if(issues&&city!=='Delhi')return;
+    let active=true;
+    request(issues?'reports/public':'contributions/community?city='+city)
+      .then(data=>{if(active)set(data)}).catch(()=>{if(active)set(false)});
+    return ()=>{active=false};
+  },[city,issues]);
+  if(issues&&city!=='Delhi')return <p>Public issue areas are available in Delhi only.</p>;
+  if(!rows)return <p role="status">{rows===null?'Loading public activity…':'Public activity unavailable.'}</p>;
+  const visible=ranked(rows,sort);
+  if(!visible.length)return <p>No public {issues?'issue areas':'contributions'} yet.</p>;
+  return <div className="action-grid">
+    {visible.map(row=>issues?<article className="real-post" key={row.lat+','+row.lon}>
+      <b>Delhi · Approximate area {row.lat}° N, {row.lon}° E</b>
+      {Object.entries(row.counts).map(([label,count])=><p key={label}>{label} · {count}</p>)}
+      <small>Grouped location · not an incident address</small>
+    </article>:<article key={row._id} className="real-post">
+      {row.author?<Author person={row.author}/>:<strong>Community contributor</strong>}
+      <p>Approved contribution</p>
+      <Story row={{...row,type:row.category,text:row.caption}}/>
+    </article>)}
+  </div>;
+}

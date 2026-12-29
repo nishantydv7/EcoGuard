@@ -1,0 +1,23 @@
+.index-preview{border-radius:16px;background:linear-gradient(125deg,#104943,#092b34);color:white;padding:15px;box-shadow:0 3px 10px #092c351a}
+.index-title{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600}
+.index-title span{font-size:13px;color:#b6e7df}
+.index-help{margin:10px 0 0}
+.index-preview button:focus-visible{outline:3px solid #8df9e6;outline-offset:3px}
+.live-profile .index-face{display:flex;align-items:center;width:100%;gap:12px;color:white;text-align:left;border-radius:8px}
+.index-dial{position:relative;flex:0 0 49%;max-width:172px;display:grid;justify-items:center}
+.index-dial svg{width:100%;display:block}
+.index-dial strong{position:absolute;bottom:25px;font-size:clamp(29px,9vw,36px);font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-1px}
+.index-dial span{border-radius:20px;padding:3px 9px;font-size:12px;font-weight:750}
+.index-notice{font-size:13px;line-height:1.45;color:#e0f7f2;font-weight:700}
+.index-notice svg{vertical-align:middle;color:#8df9e6}
+.index-explanation{background:#f2fffb;color:#123d3b;border-radius:10px;padding:10px 12px;font-size:13px;margin-top:8px}
+.index-explanation div:last-child{font-weight:700;margin-top:6px;border-top:1px solid #c2dcd6;padding-top:6px}
+.index-explanation button{float:right;width:38px;height:38px}
+.live-readings-title{font-size:17px;color:#16394d;margin:20px 0 0}
+@media(max-width:355px){.index-preview{padding:11px}.index-dial strong{font-size:27px}.index-dial span{font-size:11px}}
+
+.index-dial circle{transform-origin:80px 80px}
+@media(prefers-reduced-motion:no-preference){
+  .index-dial circle{transition:transform .65s ease-in-out}
+  .index-dial span{transition:background-color .5s ease,color .5s ease}
+}

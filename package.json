@@ -1,0 +1,16 @@
+{
+  "name": "ecoguard",
+  "private": true,
+  "workspaces": ["client", "server"],
+  "scripts": {
+    "data:prepare": "node server/scripts/prepare.mjs",
+    "data:test": "node --test server/scripts/data.test.mjs server/scripts/monitoring.test.mjs",
+    "api:test": "node --test server/scripts/api.test.mjs server/scripts/liveAir.test.mjs",
+    "citizens:test": "node --env-file-if-exists=server/.env --test server/scripts/citizens.test.mjs",
+    "dev": "concurrently -k -n api,web \"npm run server\" \"npm run client\"",
+    "client": "npm run dev -w client",
+    "server": "npm run dev -w server",
+    "build": "npm run build -w client"
+  },
+  "devDependencies": {"concurrently": "^9.1.0"}
+}

@@ -1,0 +1,14 @@
+.summary-panel,.place-summary{background:#f4faf7;border:1px solid #cfe5db;border-radius:14px;margin:14px 0;padding:14px;color:#204539;line-height:1.5;overflow-wrap:anywhere}
+.summary-panel summary{cursor:pointer;font-weight:650;font-size:14px;color:#096447}
+.summary-panel .place-summary{border:0;margin:0;padding:12px 0 0}
+.place-summary h3,.summary-panel h3{font-size:15px;margin:14px 0 4px;color:#174c40}
+.place-summary p,.summary-panel p{font-size:14px;margin:4px 0 8px}
+.place-summary a,.summary-panel a{color:#075c79;text-decoration:underline}
+.summary-admin label{display:block;margin-top:16px}
+.summary-admin button{min-height:44px}
+.summary-admin button:disabled{opacity:.6;cursor:wait}
+.pilot-review fieldset{min-width:0;border:1px solid #cfe5db;border-radius:12px;margin:16px 0;padding:14px}
+.pilot-review legend{font-weight:650}
+.pilot-review label{display:flex;align-items:flex-start;gap:10px;margin:10px 0;line-height:1.5}
+.pilot-review input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--green)}
+.pilot-review fieldset>div+div{border-top:1px solid #cfe5db;padding-top:12px}

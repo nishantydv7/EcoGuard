@@ -1,0 +1,45 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+coverage/
+
+# Original source downloads
+/server/data/raw/
+/server/data/prepared/
+
+# Reproducible outputs, local credentials and diagnostics
+/server/data/synthetic/reports.json
+/client/src/stations.json
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+.npmrc
+.envrc
+logs/
+*.log.*
+.vite/
+uploads/
+test-uploads/
+
+# Local handoffs and database exports (ignore rules do not untrack history)
+*HANDOFF*.md
+*handoff*.md
+dump/
+backups/
+*.bson
+*.bson.gz
+*.mongodump
+*.sqlite*
+*.dump
+*.sql
+*.archive
+
+/server/data/*
+!/server/data/mock.json

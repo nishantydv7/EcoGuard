@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 660" fill="none" stroke="#319777" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+ <path id="bud" d="M0 0C-21-13 -9-28 3-36Q20-12 0 0ZM0-1Q-4-12 3-29M0-9l6-9M0-16l-5-6"/>
+ <g id="frond">
+  <path d="M0 0Q-6-33 5-55M-1-11q-25 1-26-16t13-9q9 8-1 12t-4-5"/>
+  <use href="#bud" transform="translate(4 -52) rotate(16)"/>
+  <use href="#bud" transform="translate(1 -37) rotate(-42) scale(.9)"/>
+  <use href="#bud" transform="translate(0 -26) rotate(56)"/>
+  <use href="#bud" transform="translate(0 -5) rotate(76) scale(.72)" fill="#59ad82" fill-opacity=".38"/>
+ </g>
+ <pattern id="bark" width="20" height="32" patternUnits="userSpaceOnUse" patternTransform="rotate(9)">
+  <path stroke-width="1.6" d="M10 0Q30 16 10 32Q-10 16 10 0ZM10 9q9 7 0 14-9-7 0-14Z"/>
+ </pattern>
+</defs>
+<path fill="url(#bark)" d="M17 472C96 374 6 287 81 180Q43 162 30 125Q55 157 90 163Q109 128 97 81Q121 117 108 158Q146 154 176 116Q165 150 102 179C29 284 129 373 48 469Q88 445 112 453Q42 467 19 504Q37 457 47 423Z"/>
+<path d="M84 181Q52 183 24 205M92 161Q59 130 55 96M102 121Q123 87 146 74M102 180Q154 165 176 204M149 150Q199 156 214 140M55 256Q83 233 114 230"/>
+<use href="#frond" transform="translate(55 102) rotate(-12) scale(.78)"/>
+<use href="#frond" transform="translate(102 96) rotate(-5)"/>
+<use href="#frond" transform="translate(132 88) rotate(37) scale(.92)"/>
+<use href="#frond" transform="translate(164 134) rotate(46) scale(.9)"/>
+<use href="#frond" transform="translate(169 153) rotate(85) scale(.68)"/>
+<use href="#frond" transform="translate(160 184) rotate(122) scale(.85)"/>
+<use href="#frond" transform="translate(115 179) rotate(150) scale(.66)"/>
+<use href="#frond" transform="translate(29 204) rotate(190) scale(.64)"/>
+<use href="#frond" transform="translate(48 181) rotate(-73) scale(.55)"/>
+<use href="#frond" transform="translate(40 140) rotate(-24) scale(.64)"/>
+<use href="#frond" transform="translate(102 231) rotate(133) scale(.7)"/>
+<path d="M44 426Q11 458 8 502T2 553M24 491Q60 492 62 546T95 624M57 519Q90 559 122 543M22 502Q3 543 30 583T34 650M32 513Q47 532 28 569M26 577Q8 603 12 629M57 464Q105 462 113 501T152 553M90 474Q144 495 161 480M62 552Q49 581 60 606"/>
+</svg>

@@ -1,0 +1,41 @@
+.community{overflow-wrap:anywhere;line-height:1.5;margin-top:14px;min-width:0}
+.community summary,.community button{font-weight:600;color:#07573f;cursor:pointer;padding:10px 0}
+.community .primary{background:#10654d;color:white;padding:12px}
+.community details,.community article{background:#f1f7f4;padding:10px 14px;border-radius:14px;margin-bottom:12px}
+.community img{display:block;max-width:100%;max-height:440px;border-radius:10px;margin:8px auto}
+.community form{padding:12px;max-width:100%}
+.community input,.community textarea,.community select{width:100%;min-width:0;max-width:100%;font-size:14px;padding:8px;box-sizing:border-box}
+.community input[type=checkbox]{display:inline;width:auto}
+.community textarea{min-height:85px}
+.community button:disabled{opacity:.6}
+.community details.share{padding:0;border:1px solid #d4e5df;border-radius:10px}
+.community details>summary{display:flex;align-items:center;gap:8px;padding:11px 12px;min-height:44px;list-style:none}
+.community summary::-webkit-details-marker{display:none}
+.community summary svg{flex:none}
+.community summary svg:last-child{margin-left:auto}
+.community details[open] summary svg:last-child{transform:rotate(180deg)}
+.community .decisions{display:flex;gap:12px;flex-wrap:wrap}
+.community .decisions button{color:white;background:#106545;min-height:44px;flex:1;padding:10px 18px;border-radius:9px}
+.community .decisions button[value=rejected]{background:#ad2934}
+.community .decisions button:hover{filter:brightness(.9)}
+.community :is(summary,button):focus-visible,.water button:focus-visible{outline:3px solid #146aaa;outline-offset:3px}
+
+.page.citizen h1{font-size:clamp(24px,4vw,32px);margin:0 0 16px}
+.citizen .submission-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.citizen .submission-grid a{display:grid;justify-items:start;align-content:center;gap:10px;min-height:122px;padding:clamp(12px,3vw,22px);border-radius:16px;border:1px solid var(--line);background:white;color:inherit;font-weight:700;text-decoration:none}
+.submission-grid svg,.submission-list svg{color:var(--green)}
+.citizen .submission-grid a:hover{box-shadow:var(--shadow)}
+.submission-tabs{display:flex;gap:8px;margin:18px 0 10px}
+.submission-tabs button,.incident button{background:transparent;color:inherit;border:1px solid var(--line);padding:10px;border-radius:12px;min-height:42px}
+.submission-tabs [aria-pressed=true]{background:var(--green);color:white}
+.submission-list :is(article,section){border-inline-start:4px solid var(--green);padding:16px}
+.submission-list section{border-color:#c68938}
+.submission-list small{display:flex;align-items:center;gap:8px;font-weight:650}
+.submission-list p{margin:8px 0}
+.incident{margin:0;min-width:0;border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-wrap:wrap;gap:10px}
+.incident button{display:inline-flex;align-items:center;gap:6px}
+.incident :is(span[role],small){width:100%;line-height:1.5}
+.incident-map{width:100%;height:clamp(235px,45dvh,380px);isolation:isolate}
+html[data-theme=dark] .citizen :is(.submission-grid a,.submission-list article,.submission-list section,.incident button){background:#16392f;color:#ecfff7;border-color:#4a786a}
+html[data-theme=dark] .citizen :is(.submission-grid svg,.submission-list svg,.submission-list small){color:#9bf5d8}
+.incident-pin::after{content:"";display:block;width:18px;height:18px;border:3px solid white;border-radius:50% 50% 0 50%;background:#086349;transform:rotate(45deg);box-shadow:0 2px 5px #0007}

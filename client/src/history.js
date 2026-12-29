@@ -1,0 +1,44 @@
+import {useEffect,useState} from 'react';
+
+export function myCity(){
+  try{return localStorage.getItem('ecoguard.city')==='Bengaluru'?'Bengaluru':'Delhi'}catch{return 'Delhi'}
+}
+export const scoped=(path,city)=>path+(path.includes('?')?'&':'?')+'city='+city;
+async function get(path,signal){
+  const response = await fetch('/api/'+path,{signal});
+  if(!response.ok) throw new Error('Request failed');
+  return response.json();
+}
+
+// Never show a previous date's response while a new request is pending.
+export function useHistoryData(date,city){
+  const [state,setState] = useState({});
+  const [attempt,retry] = useState(0);
+  useEffect(()=>{
+    if(date==='') return;
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal,AbortSignal.timeout(10000)]);
+    const paths = date ? ['air?date='+date,'weather?date='+date] : ['stations','summary'];
+    Promise.all(paths.map(path=>get(scoped(path,city),signal))).then(([first,second])=>{
+      if(controller.signal.aborted) return;
+      if(date){
+        setState({city,date,attempt,air:new Map(first.items.map(r=>[r.stationId,{...r.readings,position:r.position,coverage:r.coverage,reason:r.reason,partial:r.partial,firstEnd:r.firstEnd,lastEnd:r.lastEnd}])),weather:second.items[0]});
+      }else{
+        const stations = first.map(({stationId:id,name,location,mapping,first,last})=>{
+          const [place,agency] = name.replace(/, (Delhi|Bengaluru) - /,' - ').split(' - ');
+          const position = mapping==='OpenAQ' && location ? [...location.coordinates].reverse() : null;
+          return {id,place,agency,position,city,first,last};
+        });
+        setState({city,date,attempt,summary:second,mapped:stations.filter(s=>s.position),pending:stations.filter(s=>!s.position)});
+      }
+    }).catch(()=>{
+      if(!controller.signal.aborted) setState({city,date,attempt,error:true});
+    });
+    return ()=>controller.abort();
+  },[date,attempt,city]);
+  if(state.city!==city || state.date!==date || state.attempt!==attempt) return {loading:true};
+  return {...state,retry:()=>retry(attempt+1)};
+}
+
+export const colors = {Good:'#14764a',Satisfactory:'#75a52c',Moderate:'#e4b321',Poor:'#e97419','Very Poor':'#d63536',Severe:'#82183b'};
+export const category = r=>r?.AQI==null ? 'Unavailable' : r.AQI_Bucket || 'Unavailable';

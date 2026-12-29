@@ -1,0 +1,50 @@
+:is(.water,.air-profile){padding:16px 20px 26px;line-height:1.5;font-size:14px;color:#334e5b}
+:is(.water,.air-profile) h1,:is(.water,.air-profile) h2{color:#142f3e;margin:8px 0 12px;line-height:1.25;font-size:22px}
+:is(.water,.air-profile) small,:is(.water,.air-profile) a,:is(.water,.air-profile) button{color:#075f87;font-weight:600}
+:is(.water,.air-profile) a{text-decoration:underline}
+:is(.water,.air-profile) select{display:block;width:100%;background:#f1f8fc;border:1px solid #b2d5e5;border-radius:10px;margin:5px 0 14px;padding:10px;color:#144664}
+:is(.water,.air-profile) p{margin:8px 0 14px}
+.water-row{display:flex;align-items:center;width:100%;text-align:left;gap:9px;min-height:48px;padding:10px 0;border-top:1px solid #dde8ed}
+.water-row:hover{background:#f1f8fc}
+.water-row span{flex:1}
+.water-row small{display:block;font-weight:400;color:#516774}
+.water-note{padding:12px;background:#edf7fb;border-radius:12px}
+.water-pin{display:grid;place-items:center;font-weight:bold;color:white;background:#046b9c;border:2px solid white;border-radius:50%;box-shadow:0 2px 6px #1235}
+.water-pin.current,.water-pin:focus-visible{outline:3px solid #093650;outline-offset:2px}
+.water-mode .pin{display:none}
+.legend.water-key{color:#045d87}
+@media(max-width:760px){
+  .water-pin{transform-origin:center}
+  .water-mode .water-pin{width:26px!important;height:26px!important;margin:-13px!important}
+  .water-mode .water-pin svg{width:17px}
+}
+:is(.water,.air-profile) .measure{display:grid;grid-template-columns:1fr auto;width:100%;gap:5px 8px;align-items:center;padding:12px 3px;border-top:1px solid #dbe7ed;text-align:left;color:#16394d}
+.measure > span:first-child{display:flex;align-items:center;gap:6px}
+.measure svg,.measure strong{color:#075f87;flex:none}
+.measure strong{text-align:right}
+.measure:hover{background:#f3f9fc}
+.indicator{font-size:12px;line-height:1.5;display:inline-block;grid-column:1/-1;justify-self:start;padding:2px 8px;border-radius:7px;font-weight:600;background:#edf0f2;color:#445461}
+.indicator.within{color:#144e71;background:#e5f2fc}
+.indicator.warning{color:#754100;background:#ffedb6}
+.indicator.outside{color:#9e2327;background:#ffe7e6}
+.water-help{width:min(370px,92vw);max-height:85dvh;overflow:auto;color:#284554;background:white;border:none;box-shadow:var(--shadow);border-radius:18px;padding:22px;line-height:1.5}
+.water-help::backdrop{background:#09243566}
+.water-help .dismiss{float:right;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#edf5fa}
+.water-help h2{font-size:19px;margin-right:46px}
+.air-profile{background:#fff;border-top:1px solid #dbe7ed}
+.air-profile .measure{grid-template-columns:minmax(0,1fr) auto}
+.air-profile .measure > span:first-child{font-size:13px}
+.air-profile button:focus-visible{outline:3px solid #146aaa;outline-offset:2px}
+.category-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.oxygen-note{padding:14px;border:1px solid #bed7df;border-radius:12px;background:#f7fbfc;margin-top:12px}
+.oxygen-note h3{margin:0 0 5px;font-size:16px;color:#173c4b}
+.oxygen-note a{font-size:13px}
+@media(max-width:760px){
+  .air-profile{order:-1}
+  .air-profile .measure{min-height:58px}
+}
+.live-profile{order:0;overflow-wrap:anywhere}
+.live-profile .search{margin:12px 0}
+.live-profile .live-back,.live-profile .water-note button{min-height:44px;text-decoration:underline}
+.live-profile article small{display:block;margin-bottom:12px;color:#516774;font-weight:400}
+.live-pin{background:#435d70}
