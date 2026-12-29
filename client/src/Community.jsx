@@ -68,7 +68,9 @@ export function Community({place}){
   </div>;
 }
 
+import {PostMenu,usePosts} from './Visibility';
 export function Contributions({compact=false,admin=false,resource,grid=false}){
+  const {version:visibilityVersion}=usePosts();
   const [selected,select]=useState(null);
   const [rows,show]=useState(null);
   const [message,set]=useState('');
@@ -80,7 +82,7 @@ export function Contributions({compact=false,admin=false,resource,grid=false}){
     show(null);
     request(path).then(items=>{if(active)show(items)}).catch(()=>{if(active)set('Contributions unavailable. Please try again later.')});
     return ()=>{active=false};
-  },[path,version]);
+  },[path,version,resource&&visibilityVersion]);
   async function act(e,id){
     e.preventDefault();
     const status=e.nativeEvent.submitter.value;
@@ -104,6 +106,7 @@ export function Contributions({compact=false,admin=false,resource,grid=false}){
         <span className="activity-title">{item.title||item.category}</span>
       </button>)}</div>}
     {(grid?(selected?[selected]:[]):rows)?.map(item=><Activity key={item._id} modal={grid} close={()=>select(null)} title={item.title||item.category}>
+      {(resource||admin)&&<PostMenu id={"contribution:"+item._id}/>}
       {!resource&&<small>{compact&&<Camera size={17}/>}{item.place} · {item.status} {item.demo?' · Demo (private)':''}</small>}
       {resource&&<Author person={item.author}/>}
       <strong>{item.category} · {item.date}</strong>

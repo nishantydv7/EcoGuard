@@ -6,7 +6,7 @@ import {ChatLink} from "./Messages";
 import ActivityArt from './ActivityArt';
 import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
-import {demoPeople,examples} from './demoPeople';
+import {PostMenu,usePosts} from './Visibility';
 import {myCity} from './history';
 import {request} from './request';
 import './demo.css';
@@ -40,15 +40,16 @@ function Story({row}){
 }
 
 export function PublicProfile({person,close}){
+  const {examples,version}=usePosts();
   const ref=useRef(null);
   const [profile,set]=useState(null);
   useEffect(()=>{
     if(!ref.current.open)ref.current.showModal();
     let active=true;
-    if(person.demo)set({...person,activities:examples.filter(row=>row.author===person)});
+    if(person.demo)set({...person,activities:examples.filter(row=>row.author.index===person.index)});
     else request('auth/community/'+person.slug).then(data=>{if(active)set(data)}).catch(()=>{if(active)set(false)});
     return ()=>{active=false};
-  },[person]);
+  },[person,examples,version]);
   return createPortal(<dialog ref={ref} className="public-preview" aria-label="Community profile" onClose={close}
     onKeyDown={e=>{if(e.key==='Escape')e.currentTarget.close()}}>
     <button className="preview-close" onClick={()=>ref.current.close()}>Close</button>
@@ -64,7 +65,7 @@ export function PublicProfile({person,close}){
         if(!profile.demo&&type==='Issue')return null;
         return <section key={type}><h3>{['Contributions','Visitor reviews','Reports'][i]}</h3>
           {!rows.length&&<p>No public entries.</p>}
-          {rows.map((row,n)=><article key={n}><Story row={row}/></article>)}
+          {rows.map((row,n)=><article key={n}><PostMenu id={row.postId}/><Story row={row}/></article>)}
         </section>;
       })}
     </>}
@@ -87,6 +88,7 @@ function ActivityCard({row}){
   const ref=useRef(null);
   useEffect(()=>{if(open)ref.current.showModal()},[open]);
   return <article className="action-card">
+    <PostMenu id={row.postId}/>
     <Author person={row.author}/>
     {row.video&&<ActivityArt row={row}/>}
     <button className="open-story" onClick={()=>setOpen(true)} aria-haspopup="dialog">
@@ -107,6 +109,7 @@ function ActivityCard({row}){
 }
 
 export function Examples({place,type,city,sort="Latest",featured}){
+  const {examples}=usePosts();
   return ranked(examples.filter(row=>(featured===undefined||!!row.video===featured)&&row.type===type&&(place?row.resourceId===place:row.author.city===city))
     ,sort,true)
     .map(row=>row.title?<ActivityCard key={row.title} row={row}/>:<article className="example-card" key={row.author.index}>
@@ -115,6 +118,7 @@ export function Examples({place,type,city,sort="Latest",featured}){
 }
 
 export default function Directory(){
+  const {demoPeople,examples,error,version}=usePosts();
   const [city,choose]=useState(myCity);
   const [type,filter]=useState('Contribution');
   const [members,set]=useState(null);
@@ -150,7 +154,8 @@ export default function Directory(){
       {hasClip&&<div className="action-grid" aria-label="Featured simulation">
         <Examples featured type={type} city={city} sort={sort}/>
       </div>}
-      <PublicActivity key={city+type} city={city} type={type} sort={sort}/>
+      {error&&<p role="alert">Simulated posts unavailable. Refresh to retry.</p>}
+      <PublicActivity key={city+type+version} city={city} type={type} sort={sort}/>
       <p className="demo-disclosure"><Badge/> Simulations in {city} · Videos are featured for illustration, not evidence.</p>
       <div className="action-grid"><Examples featured={false} type={type} city={city} sort={sort}/></div>
     </>}
@@ -186,8 +191,10 @@ function PublicActivity({city,type,sort}){
     {visible.map(row=>issues?<article className="real-post" key={row.lat+','+row.lon}>
       <b>Delhi · Approximate area {row.lat}° N, {row.lon}° E</b>
       {Object.entries(row.counts).map(([label,count])=><p key={label}>{label} · {count}</p>)}
+      {row.targets?.map(t=><div key={t.key} style={{display:"flow-root"}}><PostMenu id={t.key}/>{t.title}</div>)}
       <small>Grouped location · not an incident address</small>
     </article>:<article key={row._id} className="real-post">
+      <PostMenu id={"contribution:"+row._id}/>
       {row.author?<Author person={row.author}/>:<strong>Community contributor</strong>}
       <p>Approved contribution</p>
       <Story row={{...row,type:row.category,text:row.caption}}/>

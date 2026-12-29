@@ -1,3 +1,4 @@
+import {hiddenIds} from './visibility.js';
 import {ObjectId} from "mongodb";
 import {validDate} from './history.js';
 
@@ -30,7 +31,7 @@ export function reportAnalytics(db,config){
     const excluded=ids.map(id=>new ObjectId(id));
     if(await reports.countDocuments({_id:{$in:excluded}})!==ids.length)
       return res.json({available:false,reason:'Demo exclusions could not be verified.'});
-    const [stats]=await reports.aggregate(reportPipeline(from,to,excluded)).toArray();
+    const [stats]=await reports.aggregate(reportPipeline(from,to,excluded.concat(await hiddenIds(db,'report')))).toArray();
     return res.json({available:true,from,to,...stats});
   }catch{
     res.status(503).json({error:'Report statistics unavailable.'});

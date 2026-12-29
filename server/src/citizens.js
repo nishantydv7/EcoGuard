@@ -1,3 +1,4 @@
+import {visibility} from './visibility.js';
 import {safety} from './safety.js';
 import {messages} from "./messages.js";
 import {verification} from './verification.js';
@@ -66,16 +67,17 @@ export async function citizens({db,client},secret,adminId=process.env.ADMIN_USER
   router.use(async(req,res,next)=>{
     const id=req.session.userId;
     if(id){
-      const user=await users.findOne({_id:new ObjectId(id)},{projection:{suspended:1,sessionVersion:1}});
+      const user=await users.findOne({_id:new ObjectId(id)},{projection:{verifiedAt:1,suspended:1,sessionVersion:1}});
       if(!user||(!owner(req)&&user.suspended)||(user.sessionVersion??0)!==(req.session.version??0)){
         delete req.session.userId;
         delete req.session.email;
-      }
+      }else req.canManageVisibility=owner(req)&&!!user.verifiedAt;
     }
     if(/^\/auth\/(me|login|register|verify-email|resend|logout)\/?$/i.test(req.path))return next();
     if(!req.session.userId)return res.status(401).json({error:'Please log in.'});
     next();
   });
+  visibility(router,db);
   safety(router,db,owner,role,async(password,user)=>timingSafeEqual(await hash(password,user.salt),Buffer.from(user.passwordHash,'hex')));
   await messages(router,db,owner);
   router.get('/profile/counts',async(req,res)=>{
@@ -175,7 +177,7 @@ export async function citizens({db,client},secret,adminId=process.env.ADMIN_USER
   summaryReview(router,db,owner,generate);
   contributions(router,db,isAdmin);
   visitorReviews(router,db,owner);
-  moderation(router,reports,isAdmin);
+  moderation(router,reports,isAdmin,db);
   router.use('/reports',(req,res,next)=>{
     if(!req.session.userId)return res.status(401).json({error:'Log in to access reports.'});
     req.ownerId=new ObjectId(req.session.userId);

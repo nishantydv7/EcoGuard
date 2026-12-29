@@ -1,4 +1,4 @@
-import {examples} from './demoPeople';
+import {usePosts} from './Visibility';
 import {PublicProfile} from './DemoCommunity';
 import {useEffect,useState} from 'react';
 import L from 'leaflet';
@@ -27,6 +27,7 @@ function areaPopup(counts){
 }
 
 export default function ReportLayer({api,city}){
+  const {examples,version}=usePosts();
   const [enabled,toggle]=useState(false);
   const [person,select]=useState(null);
   const [notice,setNotice]=useState('');
@@ -38,10 +39,10 @@ export default function ReportLayer({api,city}){
     const {map}=api.current;
     const center=map.getCenter(),zoom=map.getZoom();
     const narrow=map.getSize().x<=760;
-    const fit=cells=>map.fitBounds([...issues.map(r=>r.author.position),...cells.map(c=>[c.lat,c.lon])],{
+    const fit=cells=>map.fitBounds([...issues.map(r=>r.position),...cells.map(c=>[c.lat,c.lon])],{
       paddingTopLeft:narrow?[30,132]:[405,145],paddingBottomRight:[86,75],animate:false
     });
-    fit([]);
+    if(issues.length)fit([]);
     function cleanup(){
       active=false;
       layer.remove();
@@ -50,7 +51,7 @@ export default function ReportLayer({api,city}){
     for(const row of issues){
       const title='Demo / simulated · '+row.author.name+' · '+row.area;
       const icon=L.divIcon({className:'example-pin',html:'Demo',iconSize:[48,25]});
-      const marker=L.marker(row.author.position,{title,icon,zIndexOffset:1600}).addTo(layer);
+      const marker=L.marker(row.position,{title,icon,zIndexOffset:1600}).addTo(layer);
       marker.getElement().setAttribute('aria-label',title);
       marker.on('click',()=>select(row.author));
       marker.getElement().onkeydown=e=>{
@@ -87,7 +88,7 @@ export default function ReportLayer({api,city}){
       }
     }).catch(()=>{if(active)setNotice('Unavailable · toggle to retry')});
     return cleanup;
-  },[enabled,api,city]);
+  },[enabled,api,city,examples,version]);
   return <div className="layer">
     {person&&<PublicProfile person={person} close={()=>select(null)}/>}
     <label><input type="checkbox" checked={enabled} onChange={e=>toggle(e.target.checked)}/> Citizen reports</label>

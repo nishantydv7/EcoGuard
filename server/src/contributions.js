@@ -1,3 +1,4 @@
+import {hiddenIds} from './visibility.js';
 import {credit} from './publicProfiles.js';
 import express from 'express';
 import {rateLimit} from 'express-rate-limit';
@@ -39,7 +40,7 @@ export async function sanitizePhoto(file,avatar=false){
 export function contributions(router,db,isAdmin){
   const rows=db.collection('contributions');
   const admin=(req,res,next)=>isAdmin(req)?next():fail(res,403,'Administrator required.');
-  const publicFilter={status:'approved',demo:false};
+  const publicFilter=async()=>({status:'approved',demo:false,_id:{$nin:await hiddenIds(db,'contribution')}});
   const projection={'photos.bytes':0,ownerId:0,'history.by':0};
   const quota=rateLimit({windowMs:15*60000,limit:12,message:{error:'Please try again later.'}});
   router.post('/contributions',signed,quota,express.json({limit:'6mb',inflate:false}),async(req,res)=>{
@@ -63,7 +64,7 @@ export function contributions(router,db,isAdmin){
   router.get('/contributions/community',async(req,res)=>{
     const places=catalogue.filter(p=>p.city===req.query.city);
     if(!places.length)return fail(res,400,'Choose a supported city.');
-    const items=await rows.find({...publicFilter,resourceId:{$in:places.map(p=>p.id)}},
+    const items=await rows.find({...await publicFilter(),resourceId:{$in:places.map(p=>p.id)}},
       {projection:{ownerId:1,resourceId:1,category:1,date:1,caption:1,permission:1,'photos.name':1}})
       .sort({date:-1,_id:1}).limit(60).toArray();
     res.json(await credit(db,items.map(({photos,permission,...item})=>({...item,
@@ -72,13 +73,13 @@ export function contributions(router,db,isAdmin){
   });
   router.get('/contributions/public/:resource',async(req,res)=>{
     if(!resourceNames.has(req.params.resource))return missing(res);
-    res.json(await credit(db,await rows.find({...publicFilter,resourceId:req.params.resource},
+    res.json(await credit(db,await rows.find({...await publicFilter(),resourceId:req.params.resource},
       {projection:{ownerId:1,category:1,date:1,caption:1,'photos.name':1}}).sort({createdAt:-1}).limit(30).toArray()));
   });
   router.get('/contributions/:id/photos/:name',async(req,res)=>{
     if(!validId(req.params.id))return missing(res);
     const filter={_id:new ObjectId(req.params.id)};
-    if(!isAdmin(req))filter.$or=req.session.userId?[publicFilter,{ownerId:new ObjectId(req.session.userId)}]:[publicFilter];
+    if(!isAdmin(req))filter.$or=req.session.userId?[await publicFilter(),{ownerId:new ObjectId(req.session.userId)}]:[await publicFilter()];
     const row=await rows.findOne(filter,{projection:{photos:1}});
     const photo=row?.photos.find(p=>p.name===req.params.name);
     if(!photo)return missing(res);

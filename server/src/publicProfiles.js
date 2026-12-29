@@ -1,3 +1,4 @@
+import {hiddenIds} from './visibility.js';
 import {randomUUID} from 'node:crypto';
 import {catalogue} from './resources.js';
 
@@ -44,10 +45,10 @@ export function publicProfiles(router,db){
     const filter={ownerId:person._id,status:'approved',demo:false};
     const [reviews,contributions]=await Promise.all([
       db.collection('natureReviews').find(filter,{projection:{_id:0,resourceId:1,date:1,text:1}}).sort({date:-1}).toArray(),
-      db.collection('contributions').find(filter,{projection:{resourceId:1,date:1,category:1,caption:1,permission:1,'photos.name':1}}).sort({date:-1}).toArray()
+      db.collection('contributions').find({...filter,_id:{$nin:await hiddenIds(db,'contribution')}},{projection:{resourceId:1,date:1,category:1,caption:1,permission:1,'photos.name':1}}).sort({date:-1}).toArray()
     ]);
     const activities=[...reviews.map(r=>({type:'Visitor review',area:places.get(r.resourceId),date:r.date,text:r.text})),
-      ...contributions.map(r=>({type:'Contribution',area:places.get(r.resourceId),date:r.date,text:r.caption,
+      ...contributions.map(r=>({type:'Contribution',...(req.canManageVisibility?{postId:'contribution:'+r._id}:{}),area:places.get(r.resourceId),date:r.date,text:r.caption,
         images:r.permission===true?r.photos.map(p=>'/api/contributions/'+r._id+'/photos/'+encodeURIComponent(p.name)):[]}))];
     const d=person.details;
     res.json({...card(person),activities,

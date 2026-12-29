@@ -1,3 +1,4 @@
+import {demoMedia} from '../src/demoMedia.js';
 import {pilotFixture} from './pilotFixture.mjs';
 import {publicSummaries} from "../src/placeSummaries.js";
 import test from 'node:test';
@@ -15,6 +16,7 @@ async function api(t,storage,adminId,generate,options={}){
   const inbox=new Map();
   const app=express();
   app.use('/api',await citizens(storage,randomBytes(32).toString("hex"),adminId,generate,{deliver:async(email,code)=>inbox.set(email,code),...options}));
+  app.get("/api/demo-media/:id.mp4",demoMedia(storage.db));
   app.get("/api/resources/:id/summary",publicSummaries(storage.db));
   const server=app.listen(0,'127.0.0.1');
   await once(server,'listening');
@@ -26,7 +28,7 @@ async function api(t,storage,adminId,generate,options={}){
     });
     if(Array.isArray(status))assert.ok(status.includes(res.status),path);
     else assert.equal(res.status,status,path);
-    return {status:res.status,cookie:res.headers.get('set-cookie')?.split(';')[0],data:res.headers.get('content-type')==='image/jpeg'?Buffer.from(await res.arrayBuffer()):await res.json()};
+    return {status:res.status,cookie:res.headers.get('set-cookie')?.split(';')[0],data:res.headers.get('content-type')?.includes('application/json')?await res.json():Buffer.from(await res.arrayBuffer())};
   };
   const call=async(path,body,cookie,status)=>{
     if(path!=='auth/register'||status!==201)return send(path,body,cookie,status);
@@ -694,4 +696,71 @@ test('owner safety: strict roles, quotas, alerts, revocation and disposable dele
     assert.equal(await db.collection(name).countDocuments(),0);
   assert.equal(await db.collection('users').countDocuments(),2);
   assert.equal(await db.collection('safetyAudit').countDocuments({complete:true}),4);
+});
+
+test('verified owner visibility: public surfaces, media, audit and restore',{skip:!process.env.TEST_MONGODB_URI},async t=>{
+  const client=await new MongoClient(process.env.TEST_MONGODB_URI).connect();
+  const db=client.db('eco_test_'+randomBytes(10).toString('hex'));
+  t.after(async()=>{try{await db.dropDatabase()}finally{await client.close()}});
+  const setup=await api(t,{db,client});
+  const users=db.collection('users');
+  const credentials=['owner','moderator','reader'].map(name=>({email:name+'@example.org',password:randomBytes(20).toString('hex')}));
+  for(const data of credentials)await setup('auth/register',data,'',201);
+  const [owner,admin,reader]=await Promise.all(credentials.map(({email})=>users.findOne({email})));
+  const call=await api(t,{db,client},String(owner._id),undefined,{moderators:String(admin._id)});
+  const [a,b,c]=await Promise.all(credentials.map(async data=>(await call('auth/login',data)).cookie));
+  const get=async(path,cookie=c,status=200)=>(await call(path,undefined,cookie,status)).data;
+  const path='owner/visibility',feed='community/posts';
+  const demo=await get(feed);
+  assert.equal(demo.manage,false);
+  assert.equal(demo.rows.filter(r=>r.postId).length,40);
+  assert.equal((await get(feed,a)).manage,true);
+  const picture=demo.rows.find(r=>r.type==='Issue'&&!r.video);
+  const change=(key,hidden,cookie=a,status=200)=>call(path,{key,hidden},cookie,status);
+  for(const cookie of ['',b,c]){
+    await get(path,cookie,cookie?403:401);
+    await change(picture.postId,true,cookie,cookie?403:401);
+  }
+  await users.updateOne({_id:owner._id},{$unset:{verifiedAt:1}});
+  await change(picture.postId,true,a,403);
+  await users.updateOne({_id:owner._id},{$set:{verifiedAt:owner.verifiedAt}});
+  await change('demo:unknown',true,a,404);
+  for(const row of demo.rows.filter(r=>r.video||r===picture)){
+    const url=row.video?'demo-media/'+row.video+'.mp4':'community/images/'+row.postId+'/0';
+    if(row.video)await db.collection('demoMedia').insertOne({_id:row.video,simulated:true,data:Buffer.from('fixture')});
+    assert.ok((await get(url)).length);
+    await change(row.postId,true);
+    await change(row.postId,true,a,409);
+    await get(url,c,404);
+    assert.ok(!JSON.stringify(await get(feed)).includes(row.postId));
+    assert.equal((await get(path,a))[0].key,row.postId);
+    await change(row.postId,false);
+    assert.ok((await get(url)).length);
+    const record=await db.collection('postVisibility').findOne({_id:row.postId});
+    assert.deepEqual(record.audit.map(e=>e.hidden),[true,false]);
+    assert.ok(record.audit.every(e=>e.by.equals(owner._id)&&e.at instanceof Date));
+  }
+  const ownerId=reader._id;
+  await users.updateOne({_id:ownerId},{$set:{published:{slug:'fixture',alias:'Reader',city:'Delhi'}}});
+  const {insertedId:id}=await db.collection('contributions').insertOne({ownerId,status:'approved',demo:false,
+    resourceId:'sanjay',caption:'Test caption',permission:true,photos:[{name:'test.jpg',bytes:Buffer.from('fixture')}]});
+  const photo='contributions/'+id+'/photos/test.jpg';
+  const incident={...reportFields(report),ownerId,status:'verified',history:[{status:'verified'}],createdAt:new Date()};
+  const {insertedIds}=await db.collection('citizenReports').insertMany([{...incident},{...incident}]);
+  const key='report:'+insertedIds[0];
+  assert.equal((await get('reports/public',a))[0].targets.length,2);
+  for(const hidden of [true,false]){
+    await change(key,hidden);
+    await change('contribution:'+id,hidden);
+    const cells=await get('reports/public');
+    assert.equal(cells[0].targets,undefined);
+    assert.equal(cells[0].counts['verified · garbage'],hidden?1:2);
+    for(const route of ['contributions/community?city=Delhi','contributions/public/sanjay','auth/community/fixture'])
+      assert.equal(JSON.stringify(await get(route,c)).includes('Test caption'),!hidden);
+    await get(photo,c);
+    const outsider=await setup('auth/login',credentials[1]);
+    await setup(photo,undefined,outsider.cookie,hidden?404:200);
+  }
+  assert.deepEqual(await get(path,a),[]);
+  assert.equal(await db.collection('citizenReports').countDocuments(),2);
 });

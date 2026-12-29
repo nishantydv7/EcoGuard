@@ -1,3 +1,4 @@
+import {HiddenPosts,PostMenu,usePosts} from './Visibility';
 import VisitorReviews from './VisitorReviews';
 import {SummaryAdmin} from "./PlaceSummary";
 import {Contributions} from "./Community";
@@ -10,6 +11,7 @@ export default function Admin({account,safety}){
 }
 
 function Queue({owner,safety}){
+  const {manage,error}=usePosts();
   const [queue,switchQueue]=useState(owner&&safety?"safety":"reports");
   const [status,setStatus]=useState('pending');
   const [category,setCategory]=useState('');
@@ -43,8 +45,9 @@ function Queue({owner,safety}){
   }
   return <main className="page citizen moderation">
     <h1>{owner?"Owner":"Admin"} dashboard</h1>
-    <div className="tabs" style={{flexWrap:"wrap"}}><button aria-pressed={queue==="reports"} onClick={()=>switchQueue("reports")}>Issue reports</button><button aria-pressed={queue==="contributions"} onClick={()=>switchQueue("contributions")}>Contributions</button>{owner&&<><button aria-pressed={queue==="safety"} onClick={()=>switchQueue("safety")}>Safety &amp; Users</button><button aria-pressed={queue==="summary"} onClick={()=>switchQueue("summary")}>Place summaries</button><button aria-pressed={queue==="reviews"} onClick={()=>switchQueue("reviews")}>Visitor reviews</button></>}</div>
-    {queue==="safety"?<Safety/>:queue==="reviews"?<VisitorReviews admin/>:queue==="summary"?<SummaryAdmin/>:queue==="contributions"?<Contributions admin/>:<>
+    <div className="tabs" style={{flexWrap:"wrap"}}><button aria-pressed={queue==="reports"} onClick={()=>switchQueue("reports")}>Issue reports</button><button aria-pressed={queue==="contributions"} onClick={()=>switchQueue("contributions")}>Contributions</button>{manage&&<button aria-pressed={queue==="hidden"} onClick={()=>switchQueue("hidden")}>Hidden posts</button>}{owner&&<><button aria-pressed={queue==="safety"} onClick={()=>switchQueue("safety")}>Safety &amp; Users</button><button aria-pressed={queue==="summary"} onClick={()=>switchQueue("summary")}>Place summaries</button><button aria-pressed={queue==="reviews"} onClick={()=>switchQueue("reviews")}>Visitor reviews</button></>}</div>
+    {owner&&error&&<p role="alert">Post visibility unavailable. Refresh to retry.</p>}
+    {queue==="hidden"?(manage&&<HiddenPosts/>):queue==="safety"?<Safety/>:queue==="reviews"?<VisitorReviews admin/>:queue==="summary"?<SummaryAdmin/>:queue==="contributions"?<Contributions admin/>:<>
     <div className="filters queue-filters">
       <label>Status<select value={status} onChange={e=>setStatus(e.target.value)}>
         <option value="">All statuses</option>{['pending','verified','rejected','resolved'].map(s=><option key={s}>{s}</option>)}
@@ -61,7 +64,7 @@ function Queue({owner,safety}){
           <span>{r.category}</span><span className={'area-badge '+r.status}>{r.status}</span>
           <time dateTime={r.createdAt} title={new Date(r.createdAt).toLocaleString()}>{new Date(r.createdAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}</time>
         </div>
-        <h2>{r.title}</h2><p>{r.description}</p>
+        <PostMenu id={"report:"+r._id}/><h2>{r.title}</h2><p>{r.description}</p>
         <details><summary>Location &amp; review history</summary>
         <dl className="report-location" aria-label="Private report location">
           <div><dt>Latitude</dt><dd>{r.location.coordinates[1]}° N</dd></div>
