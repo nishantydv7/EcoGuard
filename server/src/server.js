@@ -9,11 +9,30 @@ import express from 'express';
 import { openStorage } from './storage.js';
 
 const app = express();
+const production = process.env.NODE_ENV === 'production';
+const host = production ? '0.0.0.0' : '127.0.0.1';
+if (production) {
+  // Render terminates TLS at the proxy immediately in front of Express.
+  app.set('trust proxy', 1);
+  if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32)
+    throw new Error('Production session configuration is missing or invalid.');
+}
 const storage = await openStorage(process.env.MONGODB_URI);
 const port = Number(process.env.PORT || 3001);
 
-app.get('/api/health', (_request, response) => {
+app.get('/api/health', async (_request, response) => {
+  response.set('Cache-Control', 'no-store');
+  try {
+    await storage.db?.command({ ping: 1 }, { timeoutMS: 3000 });
+  } catch {
+    return response.status(503).json({ status: 'unavailable' });
+  }
   response.json({ status: 'ok', mode: 'demo', storage: storage.kind });
+});
+
+if (production) app.use('/api', (req, res, next) => {
+  if (!req.secure) return res.status(403).json({ error: 'HTTPS required.' });
+  next();
 });
 
 const accounts = await citizens(storage,process.env.SESSION_SECRET);
@@ -25,8 +44,8 @@ app.get("/api/resources/:id/summary",publicSummaries(storage.db));
 app.use("/api/resources", resourceRouter());
 app.use('/api', historyRouter(storage.db));
 
-const server = app.listen(port, '127.0.0.1', () => {
-  console.log('EcoGuard API: http://127.0.0.1:' + port + ' (' + storage.kind + ')');
+const server = app.listen(port, host, () => {
+  console.log('EcoGuard API listening on ' + host + ':' + port + ' (' + storage.kind + ')');
 });
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
