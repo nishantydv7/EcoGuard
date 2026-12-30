@@ -414,7 +414,7 @@ html[data-theme=light] .dock a[aria-current]{background:#cef5e5;color:#064f38}
 @keyframes eco-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:no-preference){
  #root>main:not(.access){animation:eco-in var(--quick)}
- .cards>a,.directory-page .action-card:first-child,.profile-summary,
+ .cards>a,.profile-summary,
  #account-links:popover-open,.quick-sheet[open],.profile-panel[open]{animation:eco-rise var(--reveal)}
  .conversation,.dock a,.people button,select{transition:background-color var(--quick),color var(--quick),transform var(--quick)}
  .conversation:active,.dock a:active,.people button:active{transform:scale(.98)}
@@ -492,15 +492,9 @@ html[data-theme=light] .dock a[aria-current]{background:#cef5e5;color:#064f38}
 @media(max-width:950px){#root header.compact-nav{display:none}}
 @keyframes leaf-spin{to{transform:rotate(360deg)}}
 @keyframes leaf-enter{30%{transform:rotate(-14deg)}70%{transform:rotate(7deg)}}
-@keyframes slide-post{from{opacity:0;transform:translateY(7px)}}
-@keyframes grow-bar{from{transform:scaleX(0)}}
 @media(prefers-reduced-motion:no-preference){
  .leaf-loader svg,.pull-leaf.spinning svg{animation:leaf-spin .85s linear infinite}
  .page-leaf svg{animation:leaf-enter .5s ease-out}
- .directory-page .action-card:nth-child(-n+3){animation:slide-post .22s ease-out backwards}
- .directory-page .action-card:nth-child(2){animation-delay:.06s}
- .directory-page .action-card:nth-child(3){animation-delay:.12s}
- .analytics :is(.track>div,.site-bars summary i){transform-origin:left;animation:grow-bar .35s ease-out}
 }
 
 /* Inline status loaders center in their panels; a page loader fills the viewport. */
@@ -509,7 +503,12 @@ main.page:has(>.leaf-loader:only-child),main.page:has(>[role=status]:only-child>
 html[data-theme=dark] .leaf-loader{color:#98ecd1}
 body:has(.page.submissions){background:linear-gradient(150deg,#e4f5ed,#f6faf7 55%,#e8f5f1) fixed}
 html[data-theme=dark] body:has(.page.submissions){background:linear-gradient(150deg,#10372e,#0b231f 55%,#0d3029) fixed}
-.page.submissions{background:transparent;color:var(--ink)}
+.page.submissions{background:var(--paper,#f6faf7);color:var(--ink,#143d31)}
+html[data-theme=dark] .page.submissions{background:#10372e;color:#effff7}
+.page.submissions>h1{color:inherit}
+@supports selector(body:has(main)){
+  .page.submissions,html[data-theme=dark] .page.submissions{background:transparent}
+}
 .page.submissions .submission-list :is(article,section){background:var(--paper);color:var(--ink)}
 .page.submissions .submission-list :is(p,h2,h3,small,strong){color:var(--ink)}
 dialog.delete-dialog{width:min(350px,92vw);padding:22px;border:1px solid #7ba69877;border-radius:20px;background:#f6fff9;color:#153d32;box-shadow:var(--shadow)}

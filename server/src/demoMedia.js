@@ -13,7 +13,7 @@ export function demoMedia(db){
     const id=req.params.id;
     if(!clips.has(id)||!await visibleClip(db,id))return res.sendStatus(404);
     const cached=media.get(id);
-    if(!cached||cached.until<Date.now())media.set(id,{until:Date.now()+300000,bytes:load(id)});
+    if(!cached||cached.until<Date.now())media.set(id,{until:Date.now()+3600000,bytes:load(id)});
     const current=media.get(id);
     let bytes;
     try{bytes=await current.bytes}
@@ -26,7 +26,8 @@ export function demoMedia(db){
     if(!Array.isArray(ranges)||ranges.type!=='bytes'||ranges.length!==1)
       return res.status(416).set('Content-Range','bytes */'+bytes.length).end();
     const [{start,end}]=ranges;
+    res.set('Content-Length',String(end-start+1));
     return res.status(206).set('Content-Range','bytes '+start+'-'+end+'/'+bytes.length)
-      .send(bytes.subarray(start,end+1));
+      .end(bytes.subarray(start,end+1));
   };
 }

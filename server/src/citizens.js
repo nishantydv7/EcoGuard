@@ -1,3 +1,4 @@
+import {legacyIds} from './genuine.js';
 import {visibility} from './visibility.js';
 import {safety} from './safety.js';
 import {messages} from "./messages.js";
@@ -51,6 +52,7 @@ export async function citizens({db,client},secret,adminId=process.env.ADMIN_USER
     await db.collection('sessions').createIndex({expires:1},{expireAfterSeconds:0});
   } catch { return router.use(unavailable); }
 
+  router.ready=true;
   const secure=process.env.NODE_ENV==='production';
   const cookie={httpOnly:true,secure,sameSite:'lax',path:'/'};
   const smallBody=express.json({limit:"8kb"});
@@ -82,7 +84,7 @@ export async function citizens({db,client},secret,adminId=process.env.ADMIN_USER
   await messages(router,db,owner);
   router.get('/profile/counts',async(req,res)=>{
     const ownerId=new ObjectId(req.session.userId);
-    const excluded=(process.env.DEMO_REPORT_IDS||'').split(',').map(v=>v.trim()).filter(v=>ObjectId.isValid(v)).map(v=>new ObjectId(v));
+    const excluded=legacyIds();
     const [reports,contributions,reviews]=await Promise.all(['citizenReports','contributions','natureReviews'].map(name=>
       db.collection(name).countDocuments({ownerId,...(name==='citizenReports'?{_id:{$nin:excluded}}:{}),demo:{$ne:true},synthetic:{$ne:true},status:{$ne:'withdrawn'}})));
     res.json({reports,contributions,reviews});
@@ -163,7 +165,6 @@ export async function citizens({db,client},secret,adminId=process.env.ADMIN_USER
     const salt=user?.salt??randomBytes(16).toString('hex');
     const digest=await hash(password,salt);
     if(register){
-      if(user)return res.status(409).json({error:'Email already registered.'});
       return verify.start(res,{_id:email,salt,passwordHash:digest.toString('hex')});
     }
     if(!user || user.verified===false || !timingSafeEqual(digest,Buffer.from(user.passwordHash,'hex'))){
@@ -189,7 +190,7 @@ export async function citizens({db,client},secret,adminId=process.env.ADMIN_USER
     if(!fields)return res.status(400).json({error:'Check category, title, description and Delhi coordinates.'});
     if(!await req.charge('reports',1,Buffer.byteLength(JSON.stringify(fields))))return;
     const report={...fields,ownerId:req.ownerId,createdAt:new Date(),status:'pending'};
-    const {insertedId}=await reports.insertOne(report);
+    const {insertedId}=await req.personalWrite(session=>reports.insertOne(report,{session}));
     res.status(201).json({id:insertedId,status:report.status});
   });
   // Only session-owned documents. Contribution photos live inside the same
@@ -198,8 +199,13 @@ export async function citizens({db,client},secret,adminId=process.env.ADMIN_USER
     router.post('/'+path+'/:id/delete',async(req,res)=>{
       if(!/^[a-f0-9]{24}$/.test(req.params.id)||req.body?.confirm!==true)
         return res.status(400).json({error:'Confirm deletion of this post.'});
-      const result=await db.collection(collection).deleteOne({
+      const result=await req.personalWrite(async session=>{
+        const result=await db.collection(collection).deleteOne({
         _id:new ObjectId(req.params.id),ownerId:new ObjectId(req.session.userId),synthetic:{$ne:true}
+        },{session});
+        if(result.deletedCount&&collection==='citizenReports'&&legacyIds().some(id=>id.equals(req.params.id)))
+          await db.collection('removedDemoReports').insertOne({_id:new ObjectId(req.params.id)},{session});
+        return result;
       });
       if(!result.deletedCount)return res.status(404).json({error:'Post unavailable.'});
       res.json({deleted:true});

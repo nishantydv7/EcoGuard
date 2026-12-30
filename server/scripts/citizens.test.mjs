@@ -67,7 +67,9 @@ test('real MongoDB registration, isolation, sessions and persistence',{skip:!pro
   assert.ok(a.cookie);
   const user=await db.collection('users').findOne({});
   assert.ok(user.passwordHash && user.salt && !JSON.stringify(user).includes(credentials.password));
-  await call('auth/register',{...credentials,email:'TEST@example.org'},'',409);
+  await call('auth/register',{...credentials,email:'TEST@example.org'},'',429);
+  await db.collection('emailChallenges').deleteMany({});
+  await call('auth/register',{...credentials,email:'TEST@example.org'},'',202);
   await call('reports',{...report,status:'verified'},a.cookie,400);
   const saved=await call('reports',report,a.cookie,201);
   assert.equal(saved.data.status,'pending');
@@ -110,6 +112,9 @@ test('isolated moderation, persistence and public privacy',{skip:!process.env.TE
   await call('admin/reports/'+second+'/review',{...decision,status:'rejected'},a.cookie);
   await call(path,decision,a.cookie);
   await call(path,decision,a.cookie,409);
+  const self=(await call('reports',report,a.cookie,201)).data.id;
+  await call('admin/reports/'+self+'/review',decision,a.cookie,409);
+  await call('reports/'+self+'/delete',{confirm:true},a.cookie);
   const collection=db.collection('citizenReports');
   const verified=await collection.findOne({status:'verified'});
   const {_id,...copy}=verified;
@@ -135,7 +140,7 @@ test('analytics excludes demos and private fields before local calendar and grid
   t.after(async()=>{try{await db.dropDatabase()}finally{await client.close()}});
   const base={ownerId:new ObjectId(),createdAt:new Date('2020-01-31T19:00:00Z'),status:'verified',
     category:'garbage',history:[{status:'verified'}],description:'private',location:{coordinates:[77.21,28.61]}};
-  const docs=[{}, {status:'resolved'}, {}, {synthetic:true},{status:'pending'},{status:'rejected'},
+  const docs=[{}, {status:'resolved'}, {}, {synthetic:true},{demo:true},{status:'pending'},{status:'rejected'},
     {history:[]},{createdAt:new Date('2020-01-31T18:29:59Z')}].map(extra=>({...base,...extra}));
   const {insertedIds}=await db.collection('citizenReports').insertMany(docs);
   const req={query:{from:'2020-02-01',to:'2020-02-01'}};
@@ -143,6 +148,9 @@ test('analytics excludes demos and private fields before local calendar and grid
   assert.equal((await run('')).available,false);
   assert.equal((await run(new ObjectId().toString())).available,false);
   const stats=await run(insertedIds[2].toString());
+  await db.collection('citizenReports').deleteOne({_id:insertedIds[2]});
+  await db.collection('removedDemoReports').insertOne({_id:insertedIds[2]});
+  assert.deepEqual(await run(String(insertedIds[2])),stats);
   assert.deepEqual(stats,{available:true,...req.query,categories:[{_id:'garbage',count:2}],
     statuses:[{_id:'resolved',count:1},{_id:'verified',count:1}],
     areas:[{_id:{lat:28.625,lon:77.225},count:2}],weekly:[{_id:'2020-W05',count:2}],monthly:[{_id:'2020-02',count:2}]});
@@ -205,11 +213,10 @@ test('isolated contributions: ownership, sanitization, moderation and publicatio
   await review(id,'removed');
   await call(img,undefined,other,404);
   const demo=await submit(owner,true);
-  await review(demo,'approved');
+  await review(demo,'approved',admin,409);
   const approvedDemo=(await call(path,undefined,owner)).data.find(r=>r._id===demo);
-  assert.equal(approvedDemo.history[0].reason,'private');
-  assert.ok(approvedDemo.history[0].at);
-  assert.ok(!('by' in approvedDemo.history[0]));
+  assert.equal(approvedDemo.status,'pending');
+  assert.ok(!(await call(queue,undefined,admin)).data.some(item=>item._id===demo));
   const demoPhoto=path+'/'+demo+'/photos/'+approvedDemo.photos[0].name;
   await call(demoPhoto,undefined,other,404);
   const rejected=await submit();
@@ -338,7 +345,7 @@ test('nature reviews require independent moderation and never publish demos or o
   const visible=async()=> (await call('reviews/asita',undefined,b)).data;
   assert.deepEqual(await visible(),[]);
   const queue=(await call('admin/reviews',undefined,a)).data;
-  assert.equal(queue.length,4);
+  assert.equal(queue.length,3);
   for(const item of queue){
     const path='admin/reviews/'+item._id;
     await call(path,{status:'approved'},b,403);
@@ -581,6 +588,16 @@ test('private messages: consent, ownership, moderation notices and blocks',{skip
   await act(b,'accept');
   await act(a,'send',400,'   ');
   await act(a,'send',200,'<script>text</script>');
+  const threads=db.collection('privateThreads'),key={_id:new ObjectId(id)};
+  const original=(await threads.findOne(key)).entries;
+  await threads.updateOne(key,{$set:{entries:Array(499).fill(original[0])}});
+  await act(a,'send');
+  const usage=()=>db.collection('users').find({},{projection:{usage:1}}).toArray();
+  const before=await usage();
+  await act(a,'send',409);
+  assert.deepEqual(await usage(),before);
+  assert.equal((await act(a,'open')).data.canSend,false);
+  await threads.updateOne(key,{$set:{entries:original}});
   await act(b,'report');
   assert.equal(await db.collection('privateAbuseReports').countDocuments(),1);
   await act(b,'block');
@@ -816,4 +833,29 @@ test('own report withdrawal, combined feed and consented cover presets',{skip:!p
   assert.deepEqual((await call('reports/public',undefined,b)).data,[]);
   assert.equal((await call('reports',undefined,a)).data[0].status,'withdrawn');
   assert.equal((await call('profile/counts',undefined,a)).data.reports,0);
+});
+
+test('index failure leaves authentication unready',async()=>{
+  const db={collection:()=>({createIndex:async()=>{throw Error('fixture')}})};
+  const router=await citizens({db},randomBytes(32).toString('hex'));
+  assert.ok(!router.ready);
+});
+
+test('deletion fences requests authorized before cleanup',{skip:!process.env.TEST_MONGODB_URI},async t=>{
+  const {safety}=await import('../src/safety.js');
+  const client=await new MongoClient(process.env.TEST_MONGODB_URI).connect();
+  const db=client.db('eco_test_'+randomBytes(10).toString('hex'));
+  t.after(async()=>{try{await db.dropDatabase()}finally{await client.close()}});
+  const ownerId=new ObjectId(),users=db.collection('users'),posts=db.collection('contributions');
+  await users.insertOne({_id:ownerId});
+  const req={session:{userId:String(ownerId)}};
+  let attach;
+  safety({use:fn=>{attach??=fn},get(){},post(){}},db);
+  attach(req,{},()=>{});
+  const submit=()=>req.personalWrite(session=>posts.insertOne({ownerId},{session}));
+  await users.updateOne({_id:ownerId},{$set:{deleting:true}});
+  await assert.rejects(submit,/Account unavailable/);
+  await users.deleteOne({_id:ownerId});
+  await assert.rejects(submit,/Account unavailable/);
+  assert.equal(await posts.countDocuments(),0);
 });

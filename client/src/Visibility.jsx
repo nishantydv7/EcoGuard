@@ -2,7 +2,7 @@ import {createContext,useContext,useEffect,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {Ellipsis,Trash2} from 'lucide-react';
 import {request} from './request';
-import {registerPull} from './PullRefresh';
+import {registerPull,singleFlight} from './PullRefresh';
 
 const empty={demoPeople:[],examples:[],manage:false,hidden:[]};
 const Posts=createContext(empty);
@@ -22,8 +22,9 @@ export function PostProvider({page,children}){
       if(active&&latest===n)set({manage,hidden,demoPeople:people,
         examples:rows.map(row=>({...row,author:people[row.author]}))});
     }
-    const remove=registerPull(load);
-    load().catch(()=>{if(active)set({...empty,error:true})});
+    const refresh=singleFlight(load);
+    const remove=registerPull(refresh);
+    refresh().catch(()=>{if(active)set({...empty,error:true})});
     return ()=>{active=false;remove()};
   },[page,version,needed]);
   function changed(key,hidden){
@@ -37,7 +38,7 @@ export function PostProvider({page,children}){
   return <Posts.Provider value={{...data,changed,version,enable}}>{children}</Posts.Provider>;
 }
 
-export function PostMenu({id,restore=false,owned=false,onDelete}){
+export function PostMenu({id,restore=false,owned=false,label="Post actions",onDelete}){
   const {manage,hidden,changed}=usePosts();
   const [busy,wait]=useState(false),[error,fail]=useState('');
   const [confirming,confirm]=useState(false);
@@ -68,7 +69,7 @@ export function PostMenu({id,restore=false,owned=false,onDelete}){
   return <details className="post-options" onKeyDown={e=>{
     if(e.key==='Escape'){e.stopPropagation();e.currentTarget.open=false;e.currentTarget.firstChild.focus()}
   }}>
-    <summary aria-label="Post actions"><Ellipsis size={20}/></summary>
+    <summary aria-label={label}><Ellipsis size={20}/></summary>
     {manage&&<button type="button" disabled={busy} onClick={toggle}>{isHidden?'Restore':'Hide from public'}</button>}
     {owned&&<button type="button" className="delete-action" onClick={e=>{
       e.currentTarget.closest('details').open=false;fail('');confirm(true)

@@ -1,5 +1,5 @@
 import {Loader} from './PullRefresh';
-import {registerPull} from './PullRefresh';
+import {registerPull,singleFlight} from './PullRefresh';
 import AnnualWater,{SiteBars} from './AnnualWater';
 import CityHeader from './CityHeader';
 import {oxygenPattern,assess} from './waterCriteria';
@@ -26,8 +26,9 @@ function useStats(url,initial){
         if(!controller.signal.aborted)set({path,attempt,...(r.ok?{data}:{error:data.error})});
         if(!r.ok)throw Error();
       });
-    const remove=registerPull(load);
-    load().catch(()=>{if(!controller.signal.aborted)set({path,attempt,error:'Could not load data.'})});
+    const refresh=singleFlight(load);
+    const remove=registerPull(refresh);
+    refresh().catch(()=>{if(!controller.signal.aborted)set({path,attempt,error:'Could not load data.'})});
     return ()=>{remove();controller.abort()};
   },[path,attempt,initial]);
   if(initial)return [initial,null];
@@ -316,7 +317,7 @@ export default function Analytics(){
 }
 
 function Dashboard({city,view,startTour}){
-  const [bundle,notice]=useStats('analytics/overview');
+  const [bundle,notice]=useStats(view==='Overview'?'analytics/overview':'analytics/metadata');
   const {summary,stations,result}=bundle||{};
   const simple=view==='Overview';
   const [tour,showTour]=useState(()=>startTour||needsTour());

@@ -100,12 +100,16 @@ export function Contributions({onDelete,compact=false,admin=false,resource,grid=
     <p role="status">{message||(!rows?<Loader/>:'')}</p>
     {rows?.length===0&&<p>{resource?'No approved member stories yet.':'No contributions yet.'}</p>}
     {grid&&<div className="activity-grid">{rows?.map(item=>
-      <button key={item._id} onClick={()=>select(item)} aria-haspopup="dialog">
-        {item.photos[0]?<img loading="lazy" alt="" src={'/api/contributions/'+item._id+'/photos/'+item.photos[0].name}/>:<Camera aria-hidden="true"/>}
+      <div className="profile-tile" key={item._id}>
+      {!admin&&!resource&&item.status==='withdrawn'&&<PostMenu id={'contribution:'+item._id} owned
+        label={'Archived post actions: '+(item.title||item.category||'Contribution')+' '+item.date}
+        onDelete={()=>{select(null);show(list=>list.filter(row=>row._id!==item._id));onDelete?.()}}/>}
+      <button onClick={()=>select(item)} aria-haspopup="dialog">
+        {item.photos?.[0]?<img loading="lazy" alt="" src={'/api/contributions/'+item._id+'/photos/'+item.photos[0].name}/>:<Camera aria-hidden="true"/>}
         <span className="activity-status">{item.status==='withdrawn'?'Archived':item.status}{(item.demo!==false||item.status!=='approved')&&' · Private'}</span>
-        <span className="activity-title">{item.title||item.category}</span>
-      </button>)}</div>}
-    {(grid?(selected?[selected]:[]):rows)?.map(item=><Activity key={item._id} modal={grid} close={()=>select(null)} title={item.title||item.category}>
+        <span className="activity-title">{item.title||item.category||"Contribution"}</span>
+      </button></div>)}</div>}
+    {(grid?(selected?[selected]:[]):rows)?.map(item=><Activity key={item._id} modal={grid} close={()=>select(null)} title={item.title||item.category||'Contribution'}>
       <PostMenu id={"contribution:"+item._id} owned={!admin&&(!resource||item.mine)} onDelete={resource?undefined:()=>{
         select(null);show(list=>list.filter(row=>row._id!==item._id));onDelete?.();
       }}/>
@@ -115,8 +119,8 @@ export function Contributions({onDelete,compact=false,admin=false,resource,grid=
       {item.title&&<h3>{item.title}</h3>}
       {item.description&&<p>{item.description}</p>}
       {item.caption&&<p>{item.caption}</p>}
-      {item.photos.map((photo,i)=><img key={photo.name} loading="lazy" alt={'Community photo '+(i+1)+' · '+item.category} src={'/api/contributions/'+item._id+'/photos/'+photo.name}/>)}
-      {item.history?.map(h=><p key={h.at}>{new Date(h.at).toLocaleString()} · {h.status} {h.reason}</p>)}
+      {item.photos?.map((photo,i)=><img key={photo.name} loading="lazy" alt={'Community photo '+(i+1)+' · '+item.category} src={'/api/contributions/'+item._id+'/photos/'+photo.name}/>)}
+      {item.history?.map(h=><p key={h.at}>{new Date(h.at).toLocaleString()} · {h.status==='withdrawn'?'Archived':h.status} {h.reason}</p>)}
       {admin&&['pending','approved'].includes(item.status)&&
         <form onSubmit={e=>act(e,item._id)}>
           {admin&&<label>Reason visible to contributor<input name="reason" maxLength={240} required/></label>}

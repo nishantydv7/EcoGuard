@@ -1,4 +1,4 @@
-import {hasReading} from '../../shared/availability.mjs';
+import {hasReading,fields} from '../../shared/availability.mjs';
 import {weatherYear,insight} from './intelligence.js';
 import {analyze} from "./analytics.js";
 import { Router } from 'express';
@@ -44,12 +44,77 @@ async function loadCity(db,city){
     weatherRange:[weather[0].date,weather.at(-1).date] } };
 }
 
+// Keep the archive in Atlas for map reads. Match loadCity's coverage/date tie-break.
+async function metadata(db,city){
+  const air=db.collection('historicalAir'),weather=db.collection('historicalWeather');
+  const [stations,summary,first,last,sample]=await Promise.all([
+    db.collection('historicalAirStations').find({city},{projection:{_id:0,publicationStatus:0}}).toArray(),
+    db.collection('historicalAirSummary').findOne({city},{projection:{_id:0,publicationStatus:0}}),
+    weather.findOne({city},{sort:{date:1}}),weather.findOne({city},{sort:{date:-1}}),
+    air.findOne({city},{sort:{date:1}})
+  ]);
+  if(!summary||summary.stations!==stations.length)throw Error('Incomplete stations');
+  stations.sort((a,b)=>Number(a.stationId.slice(2))-Number(b.stationId.slice(2)));
+  const [day]=await air.aggregate([
+    {$match:{city,stationId:{$in:stations.filter(s=>s.location).map(s=>s.stationId)},'readings.AQI':{$ne:null}}},
+    {$group:{_id:'$date',count:{$sum:1}}},{$sort:{count:-1,_id:-1}},{$limit:1}
+  ]).toArray();
+  return {stations,summary:{...summary,defaultDate:day._id,airSource:sample.source,
+    weatherSource:first.source,weatherRange:[first.date,last.date]}};
+}
+
 export function historyRouter(db) {
+  const meta=new Map(),calendars=new Map();
+  const getMeta=city=>{
+    if(!meta.has(city))meta.set(city,metadata(db,city).catch(error=>{meta.delete(city);throw error}));
+    return meta.get(city);
+  };
   const router = Router();
   const cache=new Map();
   router.use(async(req,res,next)=>{
     const city=req.query.city??'Delhi';
     if(!['Delhi','Bengaluru'].includes(city))return res.status(400).json({error:'Unsupported city'});
+    if(db&&!cache.has(city)){
+      try{
+        const route=req.path.toLowerCase().replace(/\/$/,'');
+        if(route==='/air-calendar'){
+          const {stationId,available}=req.query;
+          const {stations}=await getMeta(city);
+          if(stationId!==undefined&&!stations.some(s=>s.stationId===stationId))
+            return res.status(404).json({error:'Unknown station'});
+          // PM2.5 contains a literal dot; inspect keys instead of using dotted paths.
+          const key=city+':'+(available==='1');
+          if(!stationId&&calendars.has(key))return res.json(calendars.get(key));
+          const days=await db.collection('historicalAir').aggregate([
+            {$match:{city,...(stationId?{stationId}:{})}},
+            ...(available==='1'?[{$match:{$expr:{$gt:[{$size:{$filter:{
+              input:{$objectToArray:{$ifNull:['$readings',{}]}},as:'r',
+              cond:{$and:[{$in:['$$r.k',fields]},{$isNumber:'$$r.v'},{$gte:['$$r.v',0]}]}
+            }}},0]}}}]:[]),
+            {$group:{_id:'$date',aqi:{$max:{$ne:[{$ifNull:['$readings.AQI',null]},null]}}}},
+            {$sort:{_id:1}}
+          ]).toArray();
+          const result=Object.fromEntries(days.map(d=>[d._id,d.aqi?'AQI':'Pollutants']));
+          if(!stationId)calendars.set(key,result);
+          return res.json(result);
+        }
+        const dayRoute=['/air','/weather'].includes(route)&&req.query.date!==undefined;
+        if(route==='/monitoring'||dayRoute){
+          const info=req.query.date===undefined||req.query.stationId!==undefined?await getMeta(city):{};
+          const date=req.query.date??info.summary.defaultDate;
+          if(!validDate(date))return res.status(400).json({error:'Invalid date'});
+          const rows=name=>db.collection(name).find({city,date},{projection:{_id:0,publicationStatus:0}}).toArray();
+          const [air,weather]=await Promise.all([route==='/weather'?[]:rows('historicalAir'),route==='/air'?[]:rows('historicalWeather')]);
+          air.sort((a,b)=>Number(a.stationId.slice(2))-Number(b.stationId.slice(2)));
+          res.locals.history={...info,air,weather};
+          return next();
+        }
+        if(['/stations','/summary','/analytics/metadata'].includes(route)){
+          res.locals.history=await getMeta(city);
+          return next();
+        }
+      }catch{return res.status(503).json({error:'Historical data unavailable.'})}
+    }
     if(!cache.has(city))cache.set(city,loadCity(db,city).catch(error=>{
       cache.delete(city);
       throw error;
@@ -91,6 +156,10 @@ export function historyRouter(db) {
     res.json({...result,insight:insight(summary.city,'Weather',year,result)});
   });
 
+  router.get('/analytics/metadata',(req,res)=>{
+    const {summary,stations}=res.locals.history;
+    res.json({summary,stations});
+  });
   router.get('/analytics/overview',(req,res)=>{
     const data=res.locals.history;
     const {stations,summary}=data,year=summary.range[1].slice(0,4);

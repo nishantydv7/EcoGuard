@@ -6,6 +6,10 @@ export function Loader(){
 }
 
 // Only mounted, read-only loaders opt in. Never resubmit a form or reopen a thread.
+export function singleFlight(load){
+  let pending;
+  return ()=>pending??=load().finally(()=>{pending=undefined});
+}
 const loaders=new Set();
 export function registerPull(load){
   loaders.add(load);

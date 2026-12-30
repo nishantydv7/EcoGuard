@@ -43,7 +43,7 @@ export function publicProfiles(router,db){
   router.get('/auth/community/:slug',async(req,res)=>{
     const person=await users.findOne({'published.slug':req.params.slug},{projection:{published:1,details:1,cover:1,createdAt:1}});
     if(!person)return res.status(404).json({error:'This profile is not public.'});
-    const filter={ownerId:person._id,status:'approved',demo:false};
+    const filter={ownerId:person._id,status:'approved',demo:false,synthetic:{$ne:true}};
     const [reviews,contributions]=await Promise.all([
       db.collection('natureReviews').find(filter,{projection:{_id:0,resourceId:1,date:1,text:1}}).sort({date:-1}).toArray(),
       db.collection('contributions').find({...filter,_id:{$nin:await hiddenIds(db,'contribution')}},{projection:{resourceId:1,date:1,category:1,caption:1,permission:1,'photos.name':1}}).sort({date:-1}).toArray()

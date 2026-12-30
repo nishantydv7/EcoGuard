@@ -1,10 +1,11 @@
+import {legacyIds,genuine} from './genuine.js';
 import {hiddenIds} from './visibility.js';
 import {ObjectId} from 'mongodb';
 
 const categories=['garbage','illegal dumping'];
 const statuses=['pending','verified','rejected','resolved'];
-const excluded=(process.env.DEMO_REPORT_IDS||'').split(',').map(v=>v.trim()).filter(v=>ObjectId.isValid(v)).map(v=>new ObjectId(v));
-const real={synthetic:{$ne:true},ownerId:{$type:'objectId'}};
+const excluded=legacyIds();
+const real=genuine;
 
 export function moderation(router,reports,isAdmin,db){
   router.get('/reports/public',async(req,res)=>{
@@ -39,7 +40,7 @@ export function moderation(router,reports,isAdmin,db){
     if((status!==undefined&&!statuses.includes(status)) ||
        (category!==undefined&&!categories.includes(category)))
       return res.status(400).json({error:'Invalid filter.'});
-    const filter={...real};
+    const filter={...real,_id:{$nin:excluded}};
     if(status)filter.status=status;
     if(category)filter.category=category;
     res.json(await reports.find(filter,{projection:{ownerId:0}}).sort({createdAt:-1}).toArray());
@@ -53,7 +54,7 @@ export function moderation(router,reports,isAdmin,db){
     const from=status==='resolved'?'verified':'pending';
     const event={from,status,reason:reason.trim(),at:new Date(),reviewerId:new ObjectId(req.session.userId)};
     // Match the expected state and write the audit entry in one atomic operation.
-    const result=await reports.updateOne({...real,_id:new ObjectId(req.params.id),status:from},
+    const result=await reports.updateOne({...real,ownerId:{$type:'objectId',$ne:event.reviewerId},_id:{$eq:new ObjectId(req.params.id),$nin:excluded},status:from},
       {$set:{status,reviewReason:event.reason},$push:{history:event}});
     if(!result.matchedCount)return res.status(409).json({error:'Report unavailable or already reviewed. Refresh the queue.'});
     res.json({status});

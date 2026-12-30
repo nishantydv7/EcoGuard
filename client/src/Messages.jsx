@@ -20,7 +20,7 @@ const time=value=>new Date(value).toLocaleString();
 export default function Messages({query,refresh,incoming}){
   const params=new URLSearchParams(query), to=params.get('to'), thread=params.get('thread');
   const [data,set]=useState(null),[error,fail]=useState(''),[busy,wait]=useState(false),[note,say]=useState('');
-  const history=useRef(null),box=useRef(null), menu=useRef(null), bottom=useRef(true);
+  const generation=useRef(0),history=useRef(null),box=useRef(null), menu=useRef(null), bottom=useRef(true);
   const chat=!!(thread||to);
   usePullData(!chat&&!busy?async()=>{await load();fail('')}:null);
   useLayoutEffect(()=>{
@@ -41,6 +41,7 @@ export default function Messages({query,refresh,incoming}){
   },[data]);
   const path='messages/thread/'+encodeURIComponent(thread);
   async function load(){
+    const revision=++generation.current;
     if(thread){
       const next=await request(path,{action:'open'});
       set(next);refresh();
@@ -49,7 +50,10 @@ export default function Messages({query,refresh,incoming}){
       if(next.thread){location.replace('#messages?thread='+next.thread);return}
       if(!next.name)throw Error('Messaging unavailable.');
       set(next);
-    }else{set(await request('messages'));refresh()}
+    }else{
+      const inbox=await request('messages');
+      if(revision===generation.current){set(inbox);refresh()}
+    }
   }
   async function run(action,text,form){
     if(busy)return;
@@ -120,7 +124,7 @@ export default function Messages({query,refresh,incoming}){
       {thread&&<div className="chat-decisions">
         {data.canRespond&&button('accept','Accept')}
         {data.incoming&&data.state==='pending'&&!data.blocked&&button('decline','Decline')}
-        {!data.canSend&&!data.canRespond&&<p>{data.blocked?'Blocked':data.state==='pending'?'Request pending':'Messaging unavailable'}</p>}
+        {!data.canSend&&!data.canRespond&&<p>{data.blocked?'Blocked':data.full?'Conversation full · 500 messages':data.state==='pending'?'Request pending':'Messaging unavailable'}</p>}
       </div>}
       {(data.canSend||!thread)&&<form onSubmit={e=>{e.preventDefault();run(thread?'send':'request',e.currentTarget.elements.text.value,e.currentTarget)}}>
         <textarea aria-label="Message" placeholder={thread?'Message':'Introduce yourself · one request only'} rows={1} readOnly={busy} name="text" required maxLength={1000}/>

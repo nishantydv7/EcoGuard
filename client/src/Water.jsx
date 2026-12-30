@@ -1,5 +1,5 @@
 import {Loader} from './PullRefresh';
-import {registerPull} from './PullRefresh';
+import {registerPull,singleFlight} from './PullRefresh';
 import AnnualWater from './AnnualWater';
 import MapFilters from './MapFilters';
 import ReadingCard from "./ReadingCard";
@@ -40,8 +40,9 @@ export function useWater(enabled,city){
       const data=await get(date?'samples?date='+date:'samples');
       if(!controller.signal.aborted)set(data);
     }
-    const remove=registerPull(load);
-    load().catch(()=>{if(!controller.signal.aborted)set({error:true})});
+    const refresh=singleFlight(load);
+    const remove=registerPull(refresh);
+    refresh().catch(()=>{if(!controller.signal.aborted)set({error:true})});
     return ()=>{remove();controller.abort()};
   },[enabled,date,attempt,city]);
   function change(value){set(null);choose(null);setDate(value)}

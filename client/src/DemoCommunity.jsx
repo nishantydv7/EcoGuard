@@ -1,5 +1,5 @@
 import {Loader} from './PullRefresh';
-import {registerPull} from './PullRefresh';
+import {registerPull,singleFlight} from './PullRefresh';
 import CityHeader from './CityHeader';
 import {ranked} from './priority';
 import {ProfileInfo} from './ProfileInfo';
@@ -91,8 +91,7 @@ function ActivityCard({row}){
   const ref=useRef(null);
   useEffect(()=>{if(open)ref.current.showModal()},[open]);
   return <article className="action-card">
-    <PostMenu id={row.postId} owned={row.mine}/>
-    <Author person={row.author}/>
+    <div className="post-heading"><Author person={row.author}/><PostMenu id={row.postId} owned={row.mine}/></div>
     {row.video&&<ActivityArt row={row}/>}
     <button className="open-story" onClick={()=>setOpen(true)} aria-haspopup="dialog">
       {!row.video&&<ActivityArt row={row}/>}
@@ -153,12 +152,12 @@ export default function Directory(){
     let active=true;
     if(!nearby)return;
     const load=()=>request('auth/community?city='+city).then(data=>{if(active)set(data)});
-    const remove=registerPull(load);
-    load().catch(()=>{if(active)set(false)});
+    const refresh=singleFlight(load);
+    const remove=registerPull(refresh);
+    refresh().catch(()=>{if(active)set(false)});
     return ()=>{active=false;remove()};
   },[city,nearby]);
   return <main className="page directory-page">
-    <a className="community-home" href="#home">← Home</a>
     <CityHeader title="Community"/>
     <p className="intro-copy" ref={intro}><span>Meet people who choose to share their public activity. Demo profiles and their stories are fictional.</span></p>
     {city&&<>
@@ -192,8 +191,9 @@ function PublicActivity({city,type,sort}){
     let active=true;
     const load=()=>request(issues?'reports/public?mine=1':'contributions/community?city='+city)
       .then(data=>{if(active)set(data)});
-    const remove=registerPull(load);
-    load().catch(()=>{if(active)set(false)});
+    const refresh=singleFlight(load);
+    const remove=registerPull(refresh);
+    refresh().catch(()=>{if(active)set(false)});
     return ()=>{active=false;remove()};
   },[city,issues]);
   if(!rows)return <p role="status">{rows===null?<Loader/>:'Public activity unavailable.'}</p>;
@@ -206,8 +206,7 @@ function PublicActivity({city,type,sort}){
       {row.targets?.map(t=><div key={t.key} style={{display:"flow-root"}}><PostMenu id={t.key} owned={t.mine}/>{t.title}</div>)}
       <small>Grouped location · not an incident address</small>
     </article>:<article key={row._id} className="real-post">
-      <PostMenu id={"contribution:"+row._id} owned={row.mine}/>
-      {row.author?<Author person={row.author}/>:<strong>Community contributor</strong>}
+      <div className="post-heading">{row.author?<Author person={row.author}/>:<strong>Community contributor</strong>}<PostMenu id={"contribution:"+row._id} owned={row.mine}/></div>
       <p>Approved contribution · {row.city}</p>
       <Story row={{...row,type:row.category,text:row.caption}}/>
     </article>)}

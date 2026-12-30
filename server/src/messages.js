@@ -1,3 +1,4 @@
+import {legacyIds} from './genuine.js';
 import {ObjectId} from 'mongodb';
 
 const projection={suspended:1,verifiedAt:1,allowRequests:1,'published.alias':1,'published.slug':1,'published.avatar':1};
@@ -19,7 +20,7 @@ export async function messages(router,db,owner){
     const user=await users.findOne({_id:id},{projection:{verifiedAt:1}});
     const items=[];
     for(const [collection,type] of [['citizenReports','Report'],['contributions','Contribution']]){
-      const rows=db.collection(collection).find({ownerId:id,synthetic:{$ne:true},demo:{$ne:true},
+      const rows=db.collection(collection).find({...(type==='Report'?{_id:{$nin:legacyIds()}}:{}),ownerId:id,synthetic:{$ne:true},demo:{$ne:true},
         status:{$in:['approved','rejected','verified','resolved','removed']}},
         {projection:{title:1,status:1,seenStatus:1}});
       for await(const row of rows)items.push({type,id:String(row._id),title:row.title,status:row.status,unread:row.seenStatus!==row.status});
@@ -91,8 +92,8 @@ export async function messages(router,db,owner){
     if(!valid(peer)||!peer.allowRequests||!me.published||peer._id.equals(me._id))return fail(res,403,'Messaging unavailable.');
     const now=new Date();
     try{
-      const result=await threads.insertOne({pair:pair(me._id,peer._id),members:[me._id,peer._id],blocked:[],
-        state:'pending',updated:now,entries:[{from:me._id,text:text.trim(),at:now,read:false}]});
+      const result=await req.personalWrite(session=>threads.insertOne({pair:pair(me._id,peer._id),members:[me._id,peer._id],blocked:[],
+        state:'pending',updated:now,entries:[{from:me._id,text:text.trim(),at:now,read:false}]},{session}),[peer._id]);
       res.json({id:String(result.insertedId)});
     }catch(error){
       if(error.code!==11000)throw error;
@@ -116,14 +117,14 @@ export async function messages(router,db,owner){
       if(Object.keys(positions).length)await threads.updateOne(filter,{$set:positions});
       return res.json({name:peer?.published?.alias||'Member',avatar:peer?.published?.avatar,blocked,incoming,state:row.state,
         canRespond:available&&incoming&&row.state==='pending'&&!!req.me.allowRequests,
-        canSend:available&&row.state==='accepted',
+        full:row.entries.length>=500,canSend:available&&row.state==='accepted'&&row.entries.length<500,
         entries:row.entries.map(m=>({mine:m.from.equals(id),text:m.text,at:m.at}))});
     }
     if(action==='report'){
       const abusive=row.entries.filter(m=>m.from.equals(peerId));
       if(!abusive.length)return fail(res,400,'No incoming messages.');
-      await db.collection('privateAbuseReports').updateOne({_id:String(row._id)+':'+id},
-        {$set:{thread:row._id,reporter:id,reported:peerId,at:new Date(),through:abusive.at(-1).at}},{upsert:true});
+      await req.personalWrite(session=>db.collection('privateAbuseReports').updateOne({_id:String(row._id)+':'+id},
+        {$set:{thread:row._id,reporter:id,reported:peerId,at:new Date(),through:abusive.at(-1).at}},{upsert:true,session}),[peerId]);
       return res.json({ok:true});
     }
     let update;
@@ -134,12 +135,20 @@ export async function messages(router,db,owner){
       update={$set:{state:action==='accept'?'accepted':'declined','entries.0.read':true,updated:new Date()}};
     }else if(available&&row.state==='accepted'&&action==='send'){
       if(!clean(text))return fail(res,400,'Enter 1–1000 characters.');
-      if(!await req.charge('messages',1,Buffer.byteLength(text)))return;
+      if(row.entries.length>=500)return fail(res,409,'Conversation full (500 messages).');
       Object.assign(filter,{blocked:[],state:'accepted','entries.499':{$exists:false}});
       const at=new Date();
       update={$push:{entries:{from:id,text:text.trim(),at,read:false}},$set:{updated:at}};
     }else return fail(res,403,'Action unavailable.');
-    const result=await threads.updateOne(filter,update);
+    const result=action==='send'?await req.personalWrite(async session=>{
+      const saved=await threads.updateOne(filter,update,{session});
+      if(saved.matchedCount&&!await req.charge('messages',1,Buffer.byteLength(text),session)){
+        await session.abortTransaction();
+        return null;
+      }
+      return saved;
+    },[peerId]):await threads.updateOne(filter,update);
+    if(!result)return;
     if(!result.matchedCount)return fail(res,409,'Conversation changed or reached its 500 message limit.');
     res.json({ok:true});
   });

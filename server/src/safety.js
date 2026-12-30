@@ -1,3 +1,4 @@
+import {legacyIds} from './genuine.js';
 import {ObjectId} from 'mongodb';
 import {rateLimit} from 'express-rate-limit';
 
@@ -13,7 +14,15 @@ export const fileLimit=Math.min(2097152,limit('FILE_BYTES',2097152));
 export function safety(router,db,owner,role,check){
   const users=db.collection('users'),abuse=db.collection('privateAbuseReports'),audit=db.collection('safetyAudit');
   router.use((req,res,next)=>{
-    req.charge=async(kind,count=1,bytes=0)=>{
+    // Conflict with account deletion before committing dependent records.
+    req.personalWrite=(write,peers=[])=>db.client.withSession(session=>session.withTransaction(async()=>{
+      const ids=[new ObjectId(req.session.userId),...peers];
+      const guard=await users.updateMany({_id:{$in:ids},deleting:{$ne:true},suspended:{$ne:true}},
+        {$inc:{writeRevision:1}},{session});
+      if(guard.matchedCount!==ids.length)throw Error('Account unavailable');
+      return write(session);
+    }));
+    req.charge=async(kind,count=1,bytes=0,session)=>{
       const id=new ObjectId(req.session.userId),now=Date.now(),conditions=[],fields={};
       const [burst,daily]=defaults[kind];
       const maxBytes=limit('STORAGE_BYTES',128*1024*1024);
@@ -26,7 +35,7 @@ export function safety(router,db,owner,role,check){
         conditions.push({$lte:[previous,limit(kind.toUpperCase()+'_'+unit.toUpperCase(),max)-count]});
         fields[key]={window,count:{$add:[previous,count]}};
       }
-      const result=await users.updateOne({_id:id,$expr:{$and:conditions}},[{$set:fields}]);
+      const result=await users.updateOne({_id:id,$expr:{$and:conditions}},[{$set:fields}],{session});
       if(result.matchedCount)return true;
       const user=await users.findOne({_id:id},{projection:{usage:1}});
       const day=user?.usage?.[kind+'day'];
@@ -34,7 +43,7 @@ export function safety(router,db,owner,role,check){
       const full=day?.window===Math.floor(now/86400000)&&day.count+count>limit(kind.toUpperCase()+'_DAY',daily);
       const period=full?86400000:60000;
       const seconds=Math.ceil((period-now%period)/1000);
-      await users.updateOne({_id:id},{$set:{lastLimit:{kind,at:new Date(now)}},$inc:{limitHits:1}});
+      await users.updateOne({_id:id},{$set:{lastLimit:{kind,at:new Date(now)}},$inc:{limitHits:1}},{session});
       if(!storage)res.set('Retry-After',String(seconds));
       reject(res,429,storage?'Storage allowance reached. Contact the owner.':kind+' limit reached. Retry in '+seconds+' seconds.');
       return false;
@@ -82,6 +91,10 @@ export function safety(router,db,owner,role,check){
     await db.collection('sessions').deleteMany({$or:[{'session.userId':String(_id)},{session:new RegExp('"userId":"'+_id+'"')}]});
     await db.collection('emailChallenges').deleteMany({_id:target.email});
     if(action==='delete'){
+      for(const id of legacyIds()){
+        if(await db.collection('citizenReports').findOne({_id:id,ownerId:_id},{projection:{_id:1}}))
+          await db.collection('removedDemoReports').updateOne({_id:id},{$setOnInsert:{removed:true}},{upsert:true});
+      }
       for(const name of ['citizenReports','contributions','natureReviews'])await db.collection(name).deleteMany({ownerId:_id});
       await db.collection('privateThreads').deleteMany({members:_id});
       await abuse.deleteMany({$or:[{reporter:_id},{reported:_id}]});

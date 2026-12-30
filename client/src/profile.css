@@ -125,3 +125,11 @@ html[data-theme=dark] .my-profile .profile-info span{color:#defcf0}
 html[data-theme=dark] .my-profile :is(.profile-reports section,.community dialog,.community article){background:#123932;color:#ecfff6;border-color:#48766a}
 html[data-theme=dark] .my-profile :is(.profile-reports,.community article) :is(p,h2,h3,small,strong){color:#e1fbf0}
 html[data-theme=dark] .my-profile .profile-panel .profile-editor :is(label,legend,h2,p,small){color:var(--ink)}
+
+.profile-tile{position:relative;min-width:0}
+.profile-tile>button{display:block;width:100%}
+.profile-tile>.post-options{position:absolute;z-index:2;right:2px;top:2px;margin:0;background:var(--paper);color:var(--ink);border-radius:12px}
+.profile-tile>.post-options[open]{z-index:3;max-width:none;padding:3px;box-shadow:var(--shadow)}
+.profile-tile>.post-options button{aspect-ratio:auto}
+.profile-tile:has(.post-options)>button .activity-status{top:auto;bottom:2px;left:2px;font-size:11px;max-width:calc(100% - 4px)}
+.profile-tile:has(.post-options)>button .activity-title{position:absolute;width:1px;height:1px;clip-path:inset(50%)}

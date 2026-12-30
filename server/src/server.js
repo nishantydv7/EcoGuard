@@ -24,6 +24,7 @@ const port = Number(process.env.PORT || 3001);
 app.get('/api/health', async (_request, response) => {
   response.set('Cache-Control', 'no-store');
   try {
+    if(!accounts.ready)throw Error('Accounts unavailable');
     await storage.db?.command({ ping: 1 }, { timeoutMS: 3000 });
   } catch {
     return response.status(503).json({ status: 'unavailable' });
@@ -37,6 +38,7 @@ if (production) app.use('/api', (req, res, next) => {
 });
 
 const accounts = await citizens(storage,process.env.SESSION_SECRET);
+if(production&&!accounts.ready)throw Error('Account initialization failed');
 app.use('/api',accounts);
 app.get('/api/demo-media/:id.mp4',demoMedia(storage.db));
 app.get("/api/analytics/reports",reportAnalytics(storage.db,process.env.DEMO_REPORT_IDS));

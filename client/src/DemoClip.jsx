@@ -24,7 +24,8 @@ export default function DemoClip({row,expanded}){
       video.muted=true;
       video.play().catch(()=>{}); // Native controls remain usable if autoplay is denied.
     };
-    const interact=()=>{manual=true};
+    const interact=()=>{if(playing===video&&visible&&!document.hidden&&!video.ended&&!document.querySelector('dialog[open]')&&!motion.matches)manual=true};
+    const resumed=()=>{manual=false};
     const stopAuto=()=>{if(!manual&&motion.matches)video.pause()};
     motion.addEventListener('change',stopAuto);
     const observer=new IntersectionObserver(([entry])=>{
@@ -37,21 +38,21 @@ export default function DemoClip({row,expanded}){
     modal.observe(document.body,{attributes:true,attributeFilter:['open'],subtree:true});
     document.addEventListener('clip-left',resume);
     document.addEventListener('visibilitychange',sync);
-    video.addEventListener('pointerdown',interact);
-    video.addEventListener('keydown',interact);
+    video.addEventListener('pause',interact);
+    video.addEventListener('play',resumed);
     return ()=>{
       motion.removeEventListener('change',stopAuto);
       observer.disconnect();modal.disconnect();
       document.removeEventListener('clip-left',resume);
       document.removeEventListener('visibilitychange',sync);
-      video.removeEventListener('pointerdown',interact);
-      video.removeEventListener('keydown',interact);
+      video.removeEventListener('pause',interact);
+      video.removeEventListener('play',resumed);
       video.pause();
       if(playing===video)playing=null;
     };
-  },[expanded,src]);
+  },[expanded,src,failed]);
   return <figure className={'story-picture demo-clip'+(expanded?' expanded':'')}>
-    {failed?<p>Video unavailable</p>:<video ref={ref} src={src} controls playsInline muted={!expanded}
+    {failed?<p>Video unavailable. <button type="button" onClick={()=>setFailed(false)}>Retry playback</button></p>:<video ref={ref} src={src} controls playsInline muted={!expanded}
       aria-label={row.title+' · AI-generated demo'} preload="none"
       onPlay={event=>claim(event.currentTarget)} onError={()=>setFailed(true)}/>}
     <figcaption>AI-generated demo simulation · Not evidence</figcaption>

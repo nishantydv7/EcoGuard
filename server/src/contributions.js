@@ -40,7 +40,7 @@ export async function sanitizePhoto(file,avatar=false){
 export function contributions(router,db,isAdmin){
   const rows=db.collection('contributions');
   const admin=(req,res,next)=>isAdmin(req)?next():fail(res,403,'Administrator required.');
-  const publicFilter=async()=>({status:'approved',demo:false,_id:{$nin:await hiddenIds(db,'contribution')}});
+  const publicFilter=async()=>({status:'approved',demo:false,synthetic:{$ne:true},_id:{$nin:await hiddenIds(db,'contribution')}});
   const projection={'photos.bytes':0,ownerId:0,'history.by':0};
   const quota=rateLimit({windowMs:15*60000,limit:12,message:{error:'Please try again later.'}});
   router.post('/contributions',signed,quota,express.json({limit:'6mb',inflate:false}),async(req,res)=>{
@@ -57,8 +57,8 @@ export function contributions(router,db,isAdmin){
     try{for(const photo of photos)safe.push(await sanitizePhoto(photo))}
     catch{return fail(res,400,'Use valid JPG or PNG photos up to 2 MB and 16 megapixels each.')}
     if(!await req.charge('contributions',1,Buffer.byteLength(title+description)))return;
-    const {insertedId}=await rows.insertOne({resourceId,ownerId:req.owner,category,date,demo,title:title.trim(),
-      description:description.trim(),photos:safe,permission:safe.length>0,status:'pending',createdAt:new Date(),history:[]});
+    const {insertedId}=await req.personalWrite(session=>rows.insertOne({resourceId,ownerId:req.owner,category,date,demo,title:title.trim(),
+      description:description.trim(),photos:safe,permission:safe.length>0,status:'pending',createdAt:new Date(),history:[]},{session}));
     res.status(201).json({id:insertedId,status:'pending'});
   });
   router.get('/contributions/community',async(req,res)=>{
@@ -87,7 +87,7 @@ export function contributions(router,db,isAdmin){
   });
   function list(own){
     return async(req,res)=>{
-      const items=await rows.find(own?{ownerId:req.owner}:{},{projection}).sort({createdAt:-1}).toArray();
+      const items=await rows.find(own?{ownerId:req.owner}:{demo:false,synthetic:{$ne:true}},{projection}).sort({createdAt:-1}).toArray();
       res.json(items.map(item=>({...item,place:resourceNames.get(item.resourceId)})));
     };
   }
@@ -107,7 +107,7 @@ export function contributions(router,db,isAdmin){
        (status==='approved'&&(!short(caption,250)||/[@]|https?:|\d{5}|\d+\.\d{3}/i.test(caption))))
       return fail(res,400,'Add a reason and, for approval, a public caption without personal details.');
     const decision={by:req.owner,at:new Date(),status,reason:reason.trim()};
-    const result=await rows.updateOne({_id:new ObjectId(req.params.id),ownerId:{$ne:req.owner},
+    const result=await rows.updateOne({_id:new ObjectId(req.params.id),ownerId:{$ne:req.owner},demo:false,synthetic:{$ne:true},
       status:status==='removed'?'approved':'pending'},
       {$set:status==='approved'?{status,caption:caption.trim()}:{status,photos:[]},$push:{history:decision}});
     if(!result.modifiedCount)return fail(res,409,'Cannot review your own submission or change this status.');
