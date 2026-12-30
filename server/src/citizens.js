@@ -1,3 +1,4 @@
+import {googleLogin} from './googleLogin.js';
 import {legacyIds} from './genuine.js';
 import {visibility} from './visibility.js';
 import {safety} from './safety.js';
@@ -48,6 +49,7 @@ export async function citizens({db,client},secret,adminId=process.env.ADMIN_USER
     await db.collection('emailChallenges').createIndex({purgeAt:1},{expireAfterSeconds:0});
     await db.collection('emailChallenges').createIndex({challenge:1},{sparse:true,unique:true});
     await users.createIndex({email:1},{unique:true});
+    await users.createIndex({googleSubject:1},{unique:true,sparse:true});
     await reports.createIndex({ownerId:1,createdAt:-1});
     await db.collection('sessions').createIndex({expires:1},{expireAfterSeconds:0});
   } catch { return router.use(unavailable); }
@@ -75,7 +77,7 @@ export async function citizens({db,client},secret,adminId=process.env.ADMIN_USER
         delete req.session.email;
       }else req.canManageVisibility=owner(req)&&!!user.verifiedAt;
     }
-    if(/^\/auth\/(me|login|register|verify-email|resend|logout)\/?$/i.test(req.path))return next();
+    if(/^\/auth\/(me|google|google\/config|login|register|verify-email|resend|logout)\/?$/i.test(req.path))return next();
     if(!req.session.userId)return res.status(401).json({error:'Please log in.'});
     next();
   });
@@ -155,6 +157,7 @@ export async function citizens({db,client},secret,adminId=process.env.ADMIN_USER
     await promisify(req.session.save.bind(req.session))();
     res.status(status).json(account(req,user));
   }
+  googleLogin(router,users,signIn,throttle);
   const verify=verification(router,db,secret,signIn,options);
   router.post('/auth/register',verify.limit);
   router.post(['/auth/register','/auth/login'],throttle,async(req,res)=>{
@@ -170,7 +173,7 @@ export async function citizens({db,client},secret,adminId=process.env.ADMIN_USER
     if(register){
       return verify.start(res,{_id:email,salt,passwordHash:digest.toString('hex')});
     }
-    if(!user || user.verified===false || !timingSafeEqual(digest,Buffer.from(user.passwordHash,'hex'))){
+    if(!user?.passwordHash || user.verified===false || !timingSafeEqual(digest,Buffer.from(user.passwordHash,'hex'))){
       return res.status(401).json({error:'Incorrect email or password.'});
     }
     return signIn(req,res,user);

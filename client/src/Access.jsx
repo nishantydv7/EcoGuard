@@ -1,3 +1,4 @@
+import GoogleSignIn from './GoogleSignIn';
 import {login} from './login';
 import {useState,useEffect,useRef} from 'react';
 import {Leaf} from 'lucide-react';
@@ -38,6 +39,17 @@ export default function Access({page,refresh,returnPage}){
     const timer=setTimeout(()=>tick(Date.now()),1000);
     return ()=>clearTimeout(timer);
   },[seconds,verify]);
+  async function google(credential){
+    if(busy||pendingLogin.current)return;
+    pendingLogin.current=new AbortController();
+    wait(true);fail("");say("Signing in with Google…");
+    try{
+      const result=await request("auth/google",{credential});
+      if(pendingLogin.current.signal.aborted)return;
+      sessionStorage.removeItem(key);
+      refresh(result);location.hash=safeDestination(returnPage);
+    }catch(e){fail(e.message)}finally{pendingLogin.current=null;say("");wait(false)}
+  }
   async function submit(event,resend=false){
     event.preventDefault();
     if(busy||pendingLogin.current)return;
@@ -69,7 +81,7 @@ export default function Access({page,refresh,returnPage}){
     <Leaf aria-hidden="true" size={34}/>
     <h1>{verify?'Verify your email':register?'Create your account':'Log in'}</h1>
     {verify&&!pending?.challenge?<p>No verification in progress. <a href="#register">Start registration</a></p>:<>
-      <p>{verify?'Enter the six-digit code sent to your inbox. It expires in five minutes. Check spam too.':register?'We’ll email a verification code. Once verified, your basic profile is visible to signed-in members, including approved contributions, reviews and verified report summaries. Your email stays private. Change visibility in Edit Profile.':'Welcome back to EcoGuard.'}</p>
+      <p>{verify?'Enter the six-digit code sent to your inbox. It expires in five minutes. Check spam too.':register?'For email registration, we’ll send a verification code. Once verified, your basic profile is visible to signed-in members, including approved contributions, reviews and verified report summaries. Your email stays private. Change visibility in Edit Profile.':'Welcome back to EcoGuard.'}</p>
       <form onSubmit={submit}>
         {verify?<label htmlFor="email-code">Email code<input id="email-code" type="text" name="code" autoCapitalize="none" spellCheck={false} enterKeyHint="done" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6}/></label>:<>
           <label>Email<input name="email" type="email" required autoComplete="username"/></label>
@@ -78,6 +90,7 @@ export default function Access({page,refresh,returnPage}){
         {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
         <button disabled={busy}>{busy?'Please wait…':verify?'Verify email':register?'Send verification code':'Log in'}</button>
       </form>
+      {!verify&&<GoogleSignIn register={register} busy={busy} onCredential={google}/>}
       {verify?<><button disabled={busy||seconds>0} onClick={e=>submit(e,true)}>Resend code{seconds>0?' in '+seconds+'s':''}</button>
         <a href={pending.legacy?'#profile':'#register'+(safeDestination(pending.destination)==='home'?'':'?next='+pending.destination)} onClick={()=>sessionStorage.removeItem(key)}>{pending.legacy?'Back to profile':'Change email'}</a></>:
         <a href={(register?'#login':'#register')+next}>{register?'Already registered? Log in':'New here? Register'}</a>}
