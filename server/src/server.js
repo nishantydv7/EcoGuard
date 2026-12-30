@@ -1,5 +1,7 @@
 import {publicSummaries} from "./placeSummaries.js";
 import {liveAir} from "./liveAir.js";
+import {areas} from './areas.js';
+import {rateLimit} from 'express-rate-limit';
 import {demoMedia} from './demoMedia.js';
 import {waterRouter} from "./water.js";
 import {resourceRouter} from "./resources.js";
@@ -45,6 +47,7 @@ app.locals.prepareClip=clips.prepare;
 app.get('/api/demo-media/:id.mp4',clips);
 app.get("/api/analytics/reports",reportAnalytics(storage.db,process.env.DEMO_REPORT_IDS));
 app.get("/api/air/live",liveAir());
+app.get('/api/air/areas',rateLimit({windowMs:60000,limit:30,keyGenerator:req=>req.session.userId}),areas());
 app.use("/api/water",waterRouter(storage.db));
 app.get("/api/resources/:id/summary",publicSummaries(storage.db));
 app.use("/api/resources", resourceRouter());

@@ -41,3 +41,16 @@ html[data-theme=dark] .workspace aside .list button{border-color:var(--line)}
 html[data-theme=dark] .workspace aside :is(.measure,.measure strong,.measure svg,.water h1,.air-profile h1,.history a,.method a){color:#a9f5db}
 html[data-theme=dark] .workspace aside input::placeholder{color:#b6d3c8}
 html[data-theme=dark] .workspace aside .water-help .dismiss{color:#114a40}
+
+.workspace .area-search{margin:10px 16px 0;flex:none;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.workspace .area-search label{display:flex;align-items:center;gap:7px;padding:0 10px;border:1px solid #70a896;border-radius:10px}
+.workspace .area-search label:focus-within{outline:2px solid #279c7d}
+.workspace .area-search input{margin:0;padding:9px 0;width:100%;min-width:0;border:0;background:transparent;color:inherit;font-size:16px}
+.area-search input::placeholder{color:inherit;opacity:.8}
+.area-search small{display:block;font-size:12px;margin-top:4px}
+.area-search a{color:inherit;text-decoration:underline}
+.area-search p{margin:5px 0}
+.area-search button{display:block;width:100%;text-align:left;padding:9px 6px;color:inherit;border-bottom:1px solid #70a89666;background:transparent}
+.area-search button:is(:hover,:focus-visible){background:#31ad8526}
+.area-search button.area-clear{float:right;width:34px;text-align:center;font-size:21px;padding:0;border:0}
+.area-search [aria-live]{background:#31ad8517;padding:10px;border-radius:10px}

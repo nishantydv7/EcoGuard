@@ -9,6 +9,8 @@ import {WaterPanel,useWater} from './Water';
 import { useState,useEffect } from 'react';
 import { RadioTower, Wind, Droplet, ChevronRight, Clock3 } from 'lucide-react';
 import StationMap from './StationMap';
+import AreaSearch from './AreaSearch';
+import {nearest} from './nearest';
 import {useHistoryData, category, colors} from './history';
 
 import {myCity} from './history';
@@ -87,8 +89,19 @@ function Explorer({city,change,mapped,summary,initial}){
   const [mode,setMode]=useState("Historical");
   const online=!wet&&mode==="Live";
   const live=useLiveAir(online,city);
-  const water=useWater(wet,city);
   const [metric,pick]=useState('AQI'),[order,sort]=useState('default');
+  const [area,setArea]=useState(null);
+  const nearby=area&&!wet?nearest(area,online?live.data?.stations:mapped,air,online,online?live.type:metric):null;
+  function chooseArea(next){
+    select(null);
+    live.choose(null);
+    if(next){setQuery('');live.search('')}
+    setArea(next);
+  }
+  useEffect(()=>{
+    if(wet||selected||live.active||(online?live.query:query))setArea(null);
+  },[wet,selected,live.active,online,live.query,query]);
+  const water=useWater(wet,city);
   const [all,showAll]=useState(false);
   const [latest,setLatest]=useState();
   const available=mapped.filter(s=>hasReading(air?.get(s.id)));
@@ -101,7 +114,8 @@ function Explorer({city,change,mapped,summary,initial}){
   // Tour preview uses the loaded day without changing map selection or requesting data.
   const detail=active || (previewing && results.find(s=>air?.get(s.id)?.AQI!=null));
   return <main className="workspace">
-    <StationMap city={city} range={summary.range} live={online?live:null} water={wet?water:null} air={air} stations={mapped} visible={visible} metric={metric} selected={active} select={select}/>
+    <StationMap city={city} range={summary.range} live={online?live:null} water={wet?water:null} air={air} stations={mapped} visible={visible} metric={metric} selected={active} select={select}
+      area={!wet&&area} nearby={nearby} clearArea={()=>setArea(null)}/>
     <aside aria-labelledby="monitoring-title">
       <div className="monitoring-title">
         <h1 id="monitoring-title">My Air &amp; Water</h1>
@@ -118,6 +132,7 @@ function Explorer({city,change,mapped,summary,initial}){
           {['Historical','Live'].map(label=><button key={label} aria-pressed={mode===label} onClick={()=>{select(null);setMode(label)}}>{label}</button>)}
         </div>}
       </div>
+      {!wet&&<AreaSearch city={city} area={area} choose={chooseArea} nearest={nearby} date={online?null:date} loading={online?!live.data:day.loading}/>}
       {wet?<WaterPanel water={water}/>:online?<LivePanel live={live}/>:<>
       <MapFilters query={query} search={setQuery} description={(air?available.length+'/'+mapped.length+' stations with data':'Checking coverage')+' · '+date+' · '+(metric==='AQI'?'Calculated AQI':metric)}>
         <label>Reading<select value={metric} onChange={e=>pick(e.target.value)}>

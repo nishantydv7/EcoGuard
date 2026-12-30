@@ -10,7 +10,7 @@ import 'leaflet/dist/leaflet.css';
 import { Plus, Minus, Scan, RadioTower, Droplet, Trees } from 'lucide-react';
 
 const noStations=[];
-export default function StationMap({city='Delhi',range,live,water,nature,stations=noStations,visible,metric,selected,select,air}){
+export default function StationMap({city='Delhi',range,live,water,nature,stations=noStations,visible,metric,selected,select,air,area,nearby,clearArea}){
   const container = useRef(null);
   const api = useRef(null);
   const [failed,setFailed] = useState(false);
@@ -36,7 +36,7 @@ export default function StationMap({city='Delhi',range,live,water,nature,station
     }
     if(select)map.on('click',()=>select(null));
     api.current={map,markers,reset,padding};
-    const resize = new ResizeObserver(()=>{map.invalidateSize();(api.current.fitNature||api.current.fitLive||api.current.fitWater||reset)()});
+    const resize = new ResizeObserver(()=>{map.invalidateSize();(api.current.fitArea||api.current.fitNature||api.current.fitLive||api.current.fitWater||reset)()});
     resize.observe(container.current);
     return ()=>{resize.disconnect();map.stop();map.remove()};
   },[stations,select]);
@@ -79,13 +79,32 @@ export default function StationMap({city='Delhi',range,live,water,nature,station
     <div ref={container} className="map" aria-label={nature?city+' nature places':city+' monitoring stations'} role="region"/>
     {nature&&<NatureLayer api={api} {...nature}/>}
     {live&&<LiveLayer api={api} live={live}/>}
+    {area&&!selected&&!live?.active&&<AreaLayer api={api} area={area} position={nearby?.position} results={live?.results} metric={live?.type} numeric={live?.numeric}/>}
     {water&&<WaterLayer api={api} water={water}/>}
     {!nature&&<ReportLayer city={city} api={api}/>}
     <div className="controls">
       <button title="Zoom in" onClick={()=>api.current.map.zoomIn()}><Plus/></button>
       <button title="Zoom out" onClick={()=>api.current.map.zoomOut()}><Minus/></button>
-      <button title={nature?'Fit visible places':'Fit all stations'} onClick={()=>{select?.(null);nature?.choose(null);live?.choose(null);water?.choose(null);(api.current.fitNature||api.current.fitLive||api.current.fitWater||api.current.reset)()}}><Scan size={21}/></button>
+      <button title={nature?'Fit visible places':'Fit all stations'} onClick={()=>{clearArea?.();select?.(null);nature?.choose(null);live?.choose(null);water?.choose(null);(api.current.fitNature||api.current.fitLive||api.current.fitWater||api.current.reset)()}}><Scan size={21}/></button>
     </div>
     <div className={water?'legend water-key':'legend'}>{nature?<Trees size={17}/>:water?<Droplet size={17}/>:<RadioTower size={17}/>}{nature?'Nature Explorer':water?(city==='Delhi'?'OGD · Annual water':'KSPCB · Water samples'):live?'CPCB · '+(live.data?.status||'Checking…'):failed?'Basemap unavailable':(metric==='AQI'?'Calculated AQI':metric)+' · '+range?.map(d=>d.slice(0,4)).join('–')}{(nature||water||live)&&failed?' · Map offline':''}</div>
   </div>
+}
+
+function AreaLayer({api,area,position,results,metric,numeric}){
+  useEffect(()=>{
+    const {map,padding}=api.current;
+    const group=L.layerGroup().addTo(map);
+    L.circleMarker(area.position,{radius:8,color:'#fff',fillColor:'#075c45',fillOpacity:1,interactive:false}).addTo(group);
+    const points=[area.position];
+    if(position){
+      points.push(position);
+      L.polyline(points,{color:'#075c45',weight:3,dashArray:'5 6',interactive:false}).addTo(group);
+    }
+    const fit=()=>map.fitBounds(points,{paddingTopLeft:padding(),paddingBottomRight:[60,55],maxZoom:15,animate:false});
+    api.current.fitArea=fit;
+    fit();
+    return ()=>{delete api.current.fitArea;group.remove()};
+  },[api,area,position,results,metric,numeric]);
+  return null;
 }
