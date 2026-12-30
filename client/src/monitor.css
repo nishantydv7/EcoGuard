@@ -53,4 +53,5 @@ html[data-theme=dark] .workspace aside .water-help .dismiss{color:#114a40}
 .area-search button{display:block;width:100%;text-align:left;padding:9px 6px;color:inherit;border-bottom:1px solid #70a89666;background:transparent}
 .area-search button:is(:hover,:focus-visible){background:#31ad8526}
 .area-search button.area-clear{float:right;width:34px;text-align:center;font-size:21px;padding:0;border:0}
+.area-search button.area-station{display:inline;width:auto;padding:3px 0;border:0;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .area-search [aria-live]{background:#31ad8517;padding:10px;border-radius:10px}

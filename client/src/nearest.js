@@ -19,10 +19,10 @@ export function nearest(area,stations,air,live,metric){
     if(live){
       const readings=s.readings.filter(r=>r.stale===false&&valid(r.avg)&&valid(r.updated)&&r.type!=='AQI');
       const r=readings.find(r=>r.type===metric)||readings[0];
-      if(r)best={position,km,name:s.name,reading:r.type+': '+r.avg+' (unit not supplied)',time:r.updated};
+      if(r)best={station:s,position,km,name:s.name,reading:r.type+': '+r.avg+' (unit not supplied)',time:r.updated};
     }else{
       const field=[metric,...fields].find(k=>valid(row?.[k])&&(k!=='AQI'||row[k]<=500));
-      if(field)best={position,km,name:s.place,reading:(field==='AQI'?'Calculated AQI':field)+': '+historicalValue(row,field),time:row.lastEnd};
+      if(field)best={station:s,position,km,name:s.place,reading:(field==='AQI'?'Calculated AQI':field)+': '+historicalValue(row,field),time:row.lastEnd};
     }
   }
   return best;

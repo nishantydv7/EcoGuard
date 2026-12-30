@@ -95,13 +95,17 @@ function AreaLayer({api,area,position,results,metric,numeric}){
   useEffect(()=>{
     const {map,padding}=api.current;
     const group=L.layerGroup().addTo(map);
-    L.circleMarker(area.position,{radius:8,color:'#fff',fillColor:'#075c45',fillOpacity:1,interactive:false}).addTo(group);
-    const points=[area.position];
+    const icon=L.divIcon({className:'area-pin',iconSize:[30,40],iconAnchor:[15,40],
+      html:'<svg viewBox="0 0 30 40" aria-hidden="true"><path d="M15 39C12 32 1 24 1 15a14 14 0 1 1 28 0c0 9-11 17-14 24Z" fill="#db2929" stroke="white" stroke-width="2"/><circle cx="15" cy="15" r="5" fill="white"/></svg>'});
+    L.marker(area.position,{icon,interactive:false,keyboard:false,title:area.label}).addTo(group);
+    const bounds=L.latLngBounds([area.position]);
     if(position){
-      points.push(position);
-      L.polyline(points,{color:'#075c45',weight:3,dashArray:'5 6',interactive:false}).addTo(group);
+      const circle=L.circle(area.position,{radius:map.distance(area.position,position),color:'#107b69',weight:1.5,
+        fillColor:'#45cca7',fillOpacity:.14,interactive:false}).addTo(group);
+      bounds.extend(circle.getBounds()).extend(position);
+      L.polyline([area.position,position],{color:'#075c45',weight:2,dashArray:'5 6',interactive:false}).addTo(group);
     }
-    const fit=()=>map.fitBounds(points,{paddingTopLeft:padding(),paddingBottomRight:[60,55],maxZoom:15,animate:false});
+    const fit=()=>map.fitBounds(bounds,{paddingTopLeft:[padding()[0],48],paddingBottomRight:[60,55],maxZoom:15,animate:false});
     api.current.fitArea=fit;
     fit();
     return ()=>{delete api.current.fitArea;group.remove()};

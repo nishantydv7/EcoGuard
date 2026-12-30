@@ -132,7 +132,8 @@ function Explorer({city,change,mapped,summary,initial}){
           {['Historical','Live'].map(label=><button key={label} aria-pressed={mode===label} onClick={()=>{select(null);setMode(label)}}>{label}</button>)}
         </div>}
       </div>
-      {!wet&&<AreaSearch city={city} area={area} choose={chooseArea} nearest={nearby} date={online?null:date} loading={online?!live.data:day.loading}/>}
+      {!wet&&<AreaSearch city={city} area={area} choose={chooseArea} nearest={nearby} date={online?null:date} loading={online?!live.data:day.loading}
+        openStation={station=>online?live.choose(station.id):select(station)}/>}
       {wet?<WaterPanel water={water}/>:online?<LivePanel live={live}/>:<>
       <MapFilters query={query} search={setQuery} description={(air?available.length+'/'+mapped.length+' stations with data':'Checking coverage')+' · '+date+' · '+(metric==='AQI'?'Calculated AQI':metric)}>
         <label>Reading<select value={metric} onChange={e=>pick(e.target.value)}>
