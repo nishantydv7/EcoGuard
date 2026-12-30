@@ -116,3 +116,5 @@ details.post-options[open]>summary{margin-left:auto;width:40px}
 .post-heading .author-link{min-width:0;overflow-wrap:anywhere}
 .post-heading details.post-options{flex:none;margin:0}
 .post-heading:has(details[open]){flex-wrap:wrap}
+.demo-clip{position:relative}
+.demo-clip .clip-loading{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%);pointer-events:none;padding:6px 12px;background:#10372eee;color:#e4fff4;border-radius:12px;font-size:13px;white-space:nowrap}

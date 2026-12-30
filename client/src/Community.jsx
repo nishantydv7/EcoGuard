@@ -1,7 +1,7 @@
 import {Loader} from './PullRefresh';
 import {Author,Examples} from './DemoCommunity';
 import {Camera} from "lucide-react";
-import {createContext,useContext,useEffect,useState} from 'react';
+import {createContext,useContext,useEffect,useState,useRef} from 'react';
 import {request} from './request';
 import './community.css';
 
@@ -15,45 +15,81 @@ export function encode(file){
   });
 }
 
-export function Share({places,onSubmitted,expanded=false}){
+export function Share({places,onSubmitted}){
   const account=useContext(Account);
   const [message,set]=useState('');
+  const [done,success]=useState(false);
+  const sending=useRef(false);
+  const [invalid,mark]=useState('');
+  const today=new Date(Date.now()+19800000).toISOString().slice(0,10);
+  function photoError(files){
+    if(files.length>2)return 'Choose no more than 2 photos.';
+    if(files.some(f=>f.size>2097152))return 'Each photo must be 2 MB or smaller.';
+    if(files.some(f=>!/^image\/(jpeg|png)$/.test(f.type)))return 'Choose JPG or PNG photos.';
+  }
+  function problem(field,text){
+    mark(field.name);set(text);field.focus();
+  }
   const [busy,wait]=useState(false);
   async function submit(e){
     e.preventDefault();
+    if(sending.current)return;
     const form=e.currentTarget;
     const fields=new FormData(form);
     const files=[...form.elements.photos.files];
-    wait(true);set('');
+    const controls=form.elements;
+    for(const field of controls){
+      if(!field.name)continue;
+      if(field.required&&!field.value.trim())return problem(field,'Please complete '+field.labels[0].firstChild.textContent.trim()+'.');
+      if(!field.validity.valid)return problem(field,field.validationMessage);
+    }
+    const error=photoError(files);
+    if(error)return problem(controls.photos,error);
+    if(files.length&&!fields.has('permission'))return problem(controls.permission,'Confirm photo permission or remove the photos.');
+    sending.current=true;wait(true);mark('');set('');success(false);
     try{
-      if(files.length>2||files.some(f=>f.size>2097152))throw Error('Choose up to two photos, 2 MB each.');
-      if(files.length&&!fields.has('permission'))throw Error('Confirm photo permission or remove the photos.');
       await request('contributions',{...Object.fromEntries(fields),photos:await Promise.all(files.map(encode)),
         permission:fields.has('permission'),demo:fields.get('demo')==='yes'});
-      form.reset();onSubmitted();set('Submitted · Pending review. Track it in My contributions.');
-    }catch(err){set(err.message)}finally{wait(false)}
+      form.reset();onSubmitted();success(true);
+    }catch(err){if(/photo|JPG|PNG/i.test(err.message))problem(controls.photos,err.message);else set(err.message)}finally{sending.current=false;wait(false)}
   }
   return <>
-    <details className="share" open={expanded}>
-      <summary className="share-jump"><Camera size={17}/>Share a Contribution</summary>
-      {!account?.email?<a href="#login">Log in to contribute</a>:
-      <form onSubmit={submit}>
-        <label>Nature Explorer place<select name="resourceId" required defaultValue="">
+    {!account?.email?<a href="#login">Log in to contribute</a>:
+      <form className="share-form" noValidate onSubmit={submit} aria-busy={busy}
+        onChange={e=>{
+          success(false);
+          if(e.target.name==='photos'){
+            const error=photoError([...e.target.files]);
+            if(error)return problem(e.target,error);
+          }
+          if(!invalid||invalid===e.target.name||(invalid==="permission"&&e.target.name==="photos")){mark('');set('')}
+        }}>
+      <fieldset disabled={busy}>
+        <label>Nature Explorer place<select name="resourceId" aria-invalid={invalid==="resourceId"} aria-describedby={invalid==="resourceId"?"share-error":undefined} required defaultValue="">
           <option value="" disabled>Choose a place</option>
           {places.map(p=><option key={p.id} value={p.id}>{p.city} · {p.name}</option>)}
         </select></label>
+        {invalid==="resourceId"&&<p id="share-error" role="alert">{message}</p>}
         <label>Activity<select name="category">{['Litter cleanup','Tree care','Awareness','Responsible visit','Other'].map(c=><option key={c}>{c}</option>)}</select></label>
-        <label>Title<input name="title" maxLength={80} required/></label>
-        <label>What did you do?<textarea name="description" maxLength={400} required/></label>
-        <label>Activity date<input type="date" name="date" required/></label>
-        <label>Submission type<select name="demo" required defaultValue=""><option value="">Choose one</option><option value="yes">Demo · never public</option><option value="no">Real activity</option></select></label>
+        <label>Title<input name="title" aria-invalid={invalid==="title"} aria-describedby={invalid==="title"? "share-error":undefined} placeholder="Tree care / Lake cleanup" maxLength={80} required/></label>
+        {invalid==="title"&&<p id="share-error" role="alert">{message}</p>}
+        <label>What did you do?<textarea name="description" aria-invalid={invalid==="description"} aria-describedby={invalid==="description"? "share-error":undefined} placeholder="Watered young trees / Collected plastic litter" maxLength={400} required/></label>
+        {invalid==="description"&&<p id="share-error" role="alert">{message}</p>}
+        <label>Activity date<input type="date" name="date" aria-invalid={invalid==="date"} aria-describedby={invalid==="date"? "share-error":undefined} max={today} required/></label>
+        {invalid==="date"&&<p id="share-error" role="alert">{message}</p>}
+        <label>Submission type<select name="demo" aria-invalid={invalid==="demo"} aria-describedby={invalid==="demo"? "share-error":undefined} required defaultValue=""><option value="">Choose one</option><option value="yes">Demo · never public</option><option value="no">Real activity</option></select></label>
+        {invalid==="demo"&&<p id="share-error" role="alert">{message}</p>}
         <p>Leave out names, faces, addresses, plates and precise locations. Only approved photos and a reviewer’s summary can appear publicly.</p>
-        <label>Optional photos · up to 2 JPG/PNG, 2 MB and 16 MP each<input type="file" name="photos" multiple accept=".jpg,.jpeg,.png"/></label>
-        <label><input type="checkbox" name="permission"/> I took these photos and have permission to share them publicly.</label>
+        <label>Optional photos · up to 2 JPG/PNG, 2 MB and 16 MP each<input type="file" name="photos" aria-invalid={invalid==="photos"} aria-describedby={invalid==="photos"? "share-error":undefined} multiple accept=".jpg,.jpeg,.png"/></label>
+        {invalid==="photos"&&<p id="share-error" role="alert">{message}</p>}
+        <label><input type="checkbox" name="permission" aria-invalid={invalid==="permission"} aria-describedby={invalid==="permission"? "share-error":undefined}/> I took these photos and have permission to share them publicly.</label>
+        {invalid==="permission"&&<p id="share-error" role="alert">{message}</p>}
+        {message&&!invalid&&<p role="alert">{message}</p>}
+      </fieldset>
         <button className="primary" disabled={busy}>{busy?'Sending…':'Submit for review'}</button>
-        <p role="status">{message}</p>
+        {done&&<div className="share-success" role="status"><strong>Your contribution has been submitted for review.</strong>
+          <p>An administrator will review your submission. You can track its status in My Contributions.</p></div>}
       </form>}
-    </details>
 
   </>;
 }

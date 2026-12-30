@@ -60,3 +60,22 @@ html[data-theme=dark] .citizen{--paper:#142e27;--ink:#effff7;--soft:#193f34;--ac
 .page.citizen .submission-list article{border-inline-start:4px solid var(--accent)}
 .page.citizen :is(form,.submission-grid) :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:430px){.page.citizen form,.page.citizen .share{padding:12px}.page.citizen .submission-grid a{padding:11px;font-size:14px}}
+
+html[data-theme=dark] body:has(.moderation){background:#0b231f}
+html[data-theme=dark] .page.moderation{background:#0b231f;color:var(--ink)}
+html[data-theme=dark] .moderation :is(section,article,details,.tabs,.report-location,input,textarea,select){background:var(--paper);color:var(--ink);border-color:var(--stroke)}
+html[data-theme=dark] .moderation :is(summary,small,dt,a,.tabs button:not([aria-pressed=true])){color:var(--accent)}
+html[data-theme=dark] .moderation .tabs button[aria-pressed=true]{background:var(--accent);color:var(--paper)}
+.page.citizen a[href="#reports"]{color:var(--accent);font-weight:650;text-underline-offset:3px}
+.page.sharing .community .share-form{margin:16px auto 0;background:transparent;padding:0;border:none;box-shadow:none;max-width:none}
+.share-form fieldset{min-width:0;margin:0;padding:clamp(12px,3vw,22px);background:var(--paper);border:1px solid var(--stroke);border-radius:16px}
+.share-form fieldset>label:last-of-type{margin-bottom:0}
+.share-form input::file-selector-button{background:var(--soft);color:var(--accent);padding:9px;border:1px solid var(--stroke);border-radius:8px;font-weight:600;cursor:pointer}
+.page.sharing .share-form>.primary{display:flex;justify-content:center;margin:14px auto;width:auto;padding-inline:24px}
+.page.sharing .share-form p[role=alert]{padding:10px;color:#882719;background:#ffe8e2;border-radius:8px;font-weight:650;margin-block:0 12px}
+.share-form [aria-invalid=true]{outline:2px solid #e77058}
+.share-success{padding:14px;border:1px solid var(--stroke);background:var(--soft);border-radius:12px}
+.share-success strong{color:var(--accent)}
+.page.sharing .submission-tabs{margin:32px 0 16px;border-bottom:1px solid var(--stroke)}
+.page.sharing .submission-tabs button{flex:1;padding:12px 0;border:0;border-radius:0;border-bottom:3px solid transparent;background:none;color:var(--ink);font-size:clamp(13px,3.5vw,16px);font-weight:600}
+.page.sharing .submission-tabs button[aria-pressed=true]{color:var(--accent);border-color:currentColor}

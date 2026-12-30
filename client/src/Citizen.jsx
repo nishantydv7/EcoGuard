@@ -62,7 +62,7 @@ export default function Citizen({page,account,refresh}){
           <a href="#home">Back to Home</a><a href="#login">Log in again</a></>}
   </section></main>;
   const title={share:'Share a Contribution',reports:'My Contributions',report:'Report an Issue',logout:'Log out'}[page];
-  return <main className="page citizen submissions">
+  return <main className={"page citizen submissions"+(page==="share"?" sharing":"")}>
     <h1>{title}</h1>
     {error && <p role="alert">{error}</p>}
     {!account ? <p>Checking account…</p> : account.error ?
@@ -71,13 +71,13 @@ export default function Citizen({page,account,refresh}){
       reports ? <>
         {page==='share'?<div className="community">
           <a href="#reports">← My Contributions</a>
-          {!places?<Loader/>:places.length?<Share expanded places={places} onSubmitted={()=>reload(n=>n+1)}/>:<p role="alert">Place list unavailable. Refresh to retry.</p>}
+          {!places?<Loader/>:places.length?<Share places={places} onSubmitted={()=>{setTab('Contributions');reload(n=>n+1)}}/>:<p role="alert">Place list unavailable. Refresh to retry.</p>}
         </div>:<div className="submission-grid">
           <a href="#report"><TriangleAlert/><strong>Report an Issue</strong></a>
           <a href="#share"><Camera/><strong>Share a Contribution</strong></a>
         </div>}
         <div className="submission-tabs" role="group" aria-label="My submissions">
-          {['Contributions','Reports'].map(label=><button key={label} aria-pressed={tab===label} onClick={()=>setTab(label)}>{label}</button>)}
+          {['Contributions','Reports'].map(label=><button key={label} aria-pressed={tab===label} onClick={()=>setTab(label)}>{page==='share'?'My ':''}{label}</button>)}
         </div>
         <div className="submission-list">{tab==='Contributions'?<Contributions compact key={version}/>:!error&&<ReportCards items={items} onDelete={id=>setItems(list=>list.filter(r=>r._id!==id))}/>}</div>
       </> :

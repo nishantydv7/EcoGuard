@@ -16,7 +16,9 @@ async function api(t,storage,adminId,generate,options={}){
   const inbox=new Map();
   const app=express();
   app.use('/api',await citizens(storage,randomBytes(32).toString("hex"),adminId,generate,{deliver:async(email,code)=>inbox.set(email,code),...options}));
-  app.get("/api/demo-media/:id.mp4",demoMedia(storage.db));
+  const clips=demoMedia(storage.db);
+  app.locals.prepareClip=clips.prepare;
+  app.get("/api/demo-media/:id.mp4",clips);
   app.get("/api/resources/:id/summary",publicSummaries(storage.db));
   const server=app.listen(0,'127.0.0.1');
   await once(server,'listening');
@@ -193,6 +195,7 @@ test('isolated contributions: ownership, sanitization, moderation and publicatio
   const mine=(await call(path,undefined,owner)).data[0];
   assert.equal(mine.status,'pending');
   assert.equal(mine.resourceId,'sanjay');
+  assert.ok((await call(queue,undefined,admin)).data.some(post=>post._id===id&&post.status==='pending'));
   assert.deepEqual((await call(path,undefined,other)).data,[]);
   const img=path+'/'+id+'/photos/'+mine.photos[0].name;
   await call(img,undefined,'',401);
@@ -728,7 +731,8 @@ test('verified owner visibility: public surfaces, media, audit and restore',{ski
   const [a,b,c]=await Promise.all(credentials.map(async data=>(await call('auth/login',data)).cookie));
   const get=async(path,cookie=c,status=200)=>(await call(path,undefined,cookie,status)).data;
   const path='owner/visibility',feed='community/posts';
-  const demo=await get(feed);
+  await get(feed+'?feed=1','',401);
+  const demo=await get(feed+'?feed=1');
   assert.equal(demo.manage,false);
   assert.equal(demo.rows.filter(r=>r.postId).length,40);
   assert.equal((await get(feed,a)).manage,true);
@@ -745,6 +749,7 @@ test('verified owner visibility: public surfaces, media, audit and restore',{ski
   for(const row of demo.rows.filter(r=>r.video||r===picture)){
     const url=row.video?'demo-media/'+row.video+'.mp4':'community/images/'+row.postId+'/0';
     if(row.video)await db.collection('demoMedia').insertOne({_id:row.video,simulated:true,data:Buffer.from('fixture')});
+    await get(feed+'?feed=1');
     assert.ok((await get(url)).length);
     await change(row.postId,true);
     await change(row.postId,true,a,409);

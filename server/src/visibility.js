@@ -46,6 +46,11 @@ export function visibility(router,db){
       if(!hidden.has(postId))rows.push({...row,postId,author:row.author.index,
         position:row.type==='Issue'?row.author.position:undefined});
     }
+    if(req.query.feed==='1'){
+      const first=rows.filter(row=>row.type==='Contribution'&&row.video)
+        .sort((a,b)=>b.date.localeCompare(a.date))[0];
+      if(first)req.app.locals.prepareClip?.(first.video);
+    }
     res.json({people,rows,manage:!!req.canManageVisibility});
   });
   router.get('/community/images/:key/:slot',async(req,res)=>{

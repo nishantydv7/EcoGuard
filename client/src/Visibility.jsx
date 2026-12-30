@@ -17,7 +17,7 @@ export function PostProvider({page,children}){
     let active=true,latest=0;
     async function load(){
       const n=++latest;
-      const {people,rows,manage}=await request('community/posts');
+      const {people,rows,manage}=await request(page==='community'&&!navigator.connection?.saveData?'community/posts?feed=1':'community/posts');
       const hidden=manage&&page==='admin'?await request('owner/visibility'):[];
       if(active&&latest===n)set({manage,hidden,demoPeople:people,
         examples:rows.map(row=>({...row,author:people[row.author]}))});

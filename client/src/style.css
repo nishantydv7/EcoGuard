@@ -466,8 +466,7 @@ html[data-theme=light] .dock a[aria-current]{background:#cef5e5;color:#064f38}
 }
 
 /* Compact destinations and shared loading feedback */
-#root header.compact-nav>:is(.primary,.updates,.account-toggle,.brand){display:none}
-#root header.compact-nav{justify-content:center;height:auto;padding-block:6px}
+#root header.compact-nav>:is(.primary,.updates){visibility:hidden;pointer-events:none}
 #root header .updates{order:0;margin-left:auto}
 #root header .updates~.primary{order:1;margin-left:0}
 #root header :is(.account-toggle,.header-login){order:2}
@@ -489,7 +488,16 @@ html[data-theme=light] .dock a[aria-current]{background:#cef5e5;color:#064f38}
 :is(.profile-sky,.cover-preview) img:is([src="/pine.webp"],[src="/terracotta.webp"]){object-fit:contain;background:#fcf9f3}
 .leaflet-marker-icon.example-pin{display:flex;justify-content:center;gap:2px;font-size:10px}
 .directory-page .action-card{content-visibility:auto;contain-intrinsic-size:auto 620px}
-@media(max-width:950px){#root header.compact-nav{display:none}}
+.page:is(.analytics,.directory-page){padding-top:20px}
+.page:is(.analytics,.directory-page) .city-head{min-height:40px;align-items:center;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.page:is(.analytics,.directory-page) .city-head h1{font-size:clamp(20px,4.6vw,28px);line-height:1.2;margin:0}
+@media(min-width:951px){html{scrollbar-gutter:stable}}
+@media(max-width:950px){
+ #root header.compact-nav{display:flex;position:absolute;top:20px;right:5%;width:40px;height:40px;padding:0;background:none;border:0;box-shadow:none}
+ #root header.compact-nav>:is(.brand,nav,.primary,.updates){display:none}
+ .page.analytics .city-head .city-picker{grid-column:1/-1;grid-row:2;justify-self:end}
+ #root header.compact-nav #account-links{top:64px}
+}
 @keyframes leaf-spin{to{transform:rotate(360deg)}}
 @keyframes leaf-enter{30%{transform:rotate(-14deg)}70%{transform:rotate(7deg)}}
 @media(prefers-reduced-motion:no-preference){

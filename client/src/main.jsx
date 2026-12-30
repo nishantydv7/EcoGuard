@@ -76,17 +76,17 @@ function App(){
   const items=snapshot?.account===account?snapshot?.rows:null;
   useEffect(()=>{
     let active=true;
-    if(!compact&&account?.email)request("notices").then(rows=>{if(active)store({account,rows})}).catch(()=>{if(active)store({account,rows:false})});
+    if(account?.email)request("notices").then(rows=>{if(active)store({account,rows})}).catch(()=>{if(active)store({account,rows:false})});
     else store(null);
     return ()=>{active=false};
-  },[account,compact,revisionKey,route,panel==="updates"]);
+  },[account,revisionKey,route,panel==="updates"]);
   useEffect(()=>{
-    if(compact||!account?.email)return;
+    if(!account?.email)return;
     const check=()=>{if(!document.hidden)refreshNotices()};
     const timer=setInterval(check,20000);
     document.addEventListener('visibilitychange',check);
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',check)};
-  },[account,compact]);
+  },[account]);
   const unread=(items||[]).filter(item=>item.thread&&item.unread);
   const messageCount=unread.reduce((sum,item)=>sum+item.count,0);
   const count=items?items.reduce((n,item)=>n+(item.unread?(item.count||1):0),0):0;

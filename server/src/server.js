@@ -40,7 +40,9 @@ if (production) app.use('/api', (req, res, next) => {
 const accounts = await citizens(storage,process.env.SESSION_SECRET);
 if(production&&!accounts.ready)throw Error('Account initialization failed');
 app.use('/api',accounts);
-app.get('/api/demo-media/:id.mp4',demoMedia(storage.db));
+const clips=demoMedia(storage.db);
+app.locals.prepareClip=clips.prepare;
+app.get('/api/demo-media/:id.mp4',clips);
 app.get("/api/analytics/reports",reportAnalytics(storage.db,process.env.DEMO_REPORT_IDS));
 app.get("/api/air/live",liveAir());
 app.use("/api/water",waterRouter(storage.db));

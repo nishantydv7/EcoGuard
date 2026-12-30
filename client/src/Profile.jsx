@@ -3,7 +3,7 @@ import {setTheme} from './theme';
 import {ProfileInfo} from './ProfileInfo';
 import {VerifyExisting} from './Access';
 import {useEffect,useRef,useState} from 'react';
-import {Grid3X3,ClipboardList,UserRound,LogOut,MessageCircle,Sun,Moon,ShieldCheck} from 'lucide-react';
+import {Grid3X3,ClipboardList,UserRound,LogOut,MessageCircle,Sun,Moon,ShieldCheck,Ellipsis} from 'lucide-react';
 import {Contributions,encode} from './Community';
 import {ReportCards,request} from './Citizen';
 import './profile.css';
@@ -110,10 +110,13 @@ function Editor({account,refresh,dialog,onClose}){
     <Avatar user={account} src={preview||null}/>
     <div>
       <input hidden ref={picker} type="file" accept="image/jpeg,image/png" aria-label="Profile photo" onChange={choose}/>
-      <div className="photo-actions">
-        <button ref={uploadButton} type="button" disabled={busy} onClick={()=>picker.current.click()}>{preview?'Replace photo':'Upload photo'}</button>
-        {preview&&<button type="button" disabled={busy} onClick={()=>{setPhoto(null);setError('');uploadButton.current.focus()}}>Remove photo</button>}
-      </div>
+      <details className="avatar-menu" onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();e.currentTarget.open=false;uploadButton.current.focus()}}}>
+        <summary ref={uploadButton} aria-label="Profile photo actions"><Ellipsis/></summary>
+        <div className="photo-actions">
+        <button type="button" disabled={busy} onClick={()=>{uploadButton.current.parentElement.open=false;picker.current.click()}}>{preview?'Replace photo':'Upload photo'}</button>
+        {preview&&<button type="button" disabled={busy} onClick={()=>{setPhoto(null);setError('');uploadButton.current.parentElement.open=false;uploadButton.current.focus()}}>Remove photo</button>}
+        </div>
+      </details>
       <small>JPG or PNG · Up to 2 MB and 16 MP</small>
     </div>
     <label>Display name<input required maxLength={60} autoComplete="name" disabled={busy} value={name} onChange={e=>setName(e.target.value)}/></label>

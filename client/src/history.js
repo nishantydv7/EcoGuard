@@ -5,9 +5,19 @@ export function myCity(){
 }
 export const scoped=(path,city)=>path+(path.includes('?')?'&':'?')+'city='+city;
 async function get(path,signal){
-  const response = await fetch('/api/'+path,{signal});
-  if(!response.ok) throw new Error('Request failed');
-  return response.json();
+  // A sleeping backend can take longer than the normal day lookup.
+  for(let attempt=0;attempt<3;attempt++){
+    try{
+      const response=await fetch('/api/'+path,{signal:AbortSignal.any([signal,AbortSignal.timeout([15000,20000,20000][attempt])])});
+      if(response.ok)return await response.json();
+      if(![502,503,504].includes(response.status))break;
+    }catch(error){
+      if(signal.aborted||!(error instanceof TypeError||error.name==='TimeoutError'))throw error;
+    }
+    if(attempt<2)await new Promise(resolve=>setTimeout(resolve,600*(attempt+1)));
+    signal.throwIfAborted();
+  }
+  throw Error('Request failed');
 }
 
 // Never show a previous date's response while a new request is pending.
@@ -17,7 +27,7 @@ export function useHistoryData(date,city,initial){
   useEffect(()=>{
     if(date===''||(initial&&initial.date===date))return;
     const controller = new AbortController();
-    const signal = AbortSignal.any([controller.signal,AbortSignal.timeout(10000)]);
+    const signal = controller.signal;
     get(scoped('monitoring'+(date?'?date='+date:''),city),signal).then(data=>{
       if(controller.signal.aborted)return;
       const day={city,date:data.date,air:new Map(data.air.map(r=>[r.stationId,{...r.readings,position:r.position,coverage:r.coverage,reason:r.reason,partial:r.partial,firstEnd:r.firstEnd,lastEnd:r.lastEnd}])),weather:data.weather};

@@ -26,3 +26,18 @@
 .live-value{max-width:42%;font-size:15px;color:#243e39;text-align:right;font-variant-numeric:tabular-nums}
 .live-value small{font-weight:400;justify-content:flex-end}
 .workspace .list .aqi{font-variant-numeric:tabular-nums;max-width:100px;text-align:right;color:#24443c}
+
+html:not([data-theme=dark]) .workspace :is(.monitoring-title,.quality-bar){background:#e3f5ed;color:#123c36}
+html:not([data-theme=dark]) .workspace .monitoring-title :is(label,p,select,.tour-link){color:#145442}
+html:not([data-theme=dark]) .workspace .monitoring-title select{background:white;border-color:#86b6a5;color-scheme:light}
+html:not([data-theme=dark]) .workspace .quality-bar div{background:#c9e6db}
+html:not([data-theme=dark]) .workspace .quality-bar button[aria-pressed=true]{background:#10634d;color:white}
+html:not([data-theme=dark]) .workspace aside :focus-visible{outline-color:#07634b}
+html[data-theme=dark] .workspace aside{background:#112f28;color:#effff7;--line:#42635a;color-scheme:dark}
+html[data-theme=dark] .workspace aside :is(input,select,textarea,.detail,.air-profile,.water-note,.oxygen-note,.archive-gap,.water-help,.measure:hover,.water-row:hover,.list button:hover,.list button[aria-pressed=true]){background:#193f34;color:#effff7;border-color:#577f70}
+html[data-theme=dark] .workspace aside :is(.history,.list p,em,.water,.live-value,.list .aqi,.detail strong,.oxygen-note h3,.air-profile h2,.water h2){color:#e2f4ee}
+html[data-theme=dark] .workspace aside :is(a,small,.map-filters>small,.water-row,.air-profile button,.water button:not(.dismiss)){color:#9beed1}
+html[data-theme=dark] .workspace aside .list button{border-color:var(--line)}
+html[data-theme=dark] .workspace aside :is(.measure,.measure strong,.measure svg,.water h1,.air-profile h1,.history a,.method a){color:#a9f5db}
+html[data-theme=dark] .workspace aside input::placeholder{color:#b6d3c8}
+html[data-theme=dark] .workspace aside .water-help .dismiss{color:#114a40}

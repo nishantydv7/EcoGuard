@@ -8,6 +8,8 @@ function claim(video){
 
 export default function DemoClip({row,expanded}){
   const ref=useRef(null);
+  const [loading,setLoading]=useState(false);
+  const [ready,setReady]=useState(false);
   const [failed,setFailed]=useState(false);
   const src='/api/demo-media/'+row.video+'.mp4';
   useEffect(()=>{
@@ -22,16 +24,20 @@ export default function DemoClip({row,expanded}){
       }
       if((playing&&playing!==video&&!playing.paused)||expanded||manual||motion.matches||navigator.connection?.saveData||!video.paused)return;
       video.muted=true;
-      video.play().catch(()=>{}); // Native controls remain usable if autoplay is denied.
+      video.play().catch(()=>setLoading(false)); // Native controls remain usable if autoplay is denied.
     };
     const interact=()=>{if(playing===video&&visible&&!document.hidden&&!video.ended&&!document.querySelector('dialog[open]')&&!motion.matches)manual=true};
     const resumed=()=>{manual=false};
     const stopAuto=()=>{if(!manual&&motion.matches)video.pause()};
     motion.addEventListener('change',stopAuto);
     const observer=new IntersectionObserver(([entry])=>{
+      // Prepare only clips entering view, including a newly mounted feed.
+      if(entry.isIntersecting&&!navigator.connection?.saveData&&video.preload==='none'){
+        video.preload='metadata';
+      }
       visible=entry.intersectionRatio>=(visible ? .22 : .6);
       sync();
-    },{threshold:[0,.22,.6]});
+    },{threshold:[0,.01,.22,.6]});
     observer.observe(video);
     const resume=()=>{if(playing!==video)sync()};
     const modal=new MutationObserver(sync);
@@ -54,7 +60,10 @@ export default function DemoClip({row,expanded}){
   return <figure className={'story-picture demo-clip'+(expanded?' expanded':'')}>
     {failed?<p>Video unavailable. <button type="button" onClick={()=>setFailed(false)}>Retry playback</button></p>:<video ref={ref} src={src} controls playsInline muted={!expanded}
       aria-label={row.title+' · AI-generated demo'} preload="none"
-      onPlay={event=>claim(event.currentTarget)} onError={()=>setFailed(true)}/>}
+      onLoadedMetadata={()=>setLoading(false)} onLoadStart={()=>setLoading(true)} onWaiting={()=>setLoading(true)}
+      onLoadedData={()=>{setReady(true);setLoading(false)}} onPlaying={()=>{setReady(true);setLoading(false)}}
+      onPlay={event=>claim(event.currentTarget)} onError={()=>{setReady(false);setLoading(false);setFailed(true)}}/>}
+    {!failed&&(loading||!ready)&&<span className="clip-loading" role="status">{loading?'Loading video…':'Play video'}</span>}
     <figcaption>AI-generated demo simulation · Not evidence</figcaption>
   </figure>;
 }
