@@ -1,7 +1,7 @@
 import {Loader} from './PullRefresh';
 import {registerPull,singleFlight} from './PullRefresh';
 import CityHeader from './CityHeader';
-import {ranked} from './priority';
+import {ranked,mixedFeed} from './priority';
 import {ProfileInfo} from './ProfileInfo';
 import {ChatLink} from "./Messages";
 import ActivityArt from './ActivityArt';
@@ -102,7 +102,7 @@ function ActivityCard({row}){
     {row.video&&<ActivityArt row={row}/>}
     <button className="open-story" onClick={()=>setOpen(true)} aria-haspopup="dialog">
       {!row.video&&<ActivityArt row={row}/>}
-      <small>{row.type==="Issue"&&<IssueIcon size={17}/>} {row.area}, {row.author.city} · {row.date}</small>
+      <small>{row.type==="Issue"&&<IssueIcon size={17}/>} {row.type==="Issue"?"Citizen report":"Contribution"} · {row.area}, {row.author.city} · {row.date}</small>
       <strong>{row.title}</strong>
       <span>{row.text}</span><span>{row.detail}</span>
       <b>{row.status} · View details →</b>
@@ -140,14 +140,11 @@ function matches(row,term){
 export default function Directory(){
   const {demoPeople,examples,error,version}=usePosts();
   const city='all';
-  const [type,filter]=useState('Contribution');
   const [members,set]=useState(null);
   const [search,change]=useState(''),[directory,show]=useState(false);
   const term=search.trim().toLowerCase();
   const nearby=directory||!!term;
   const people=[...(members||[]),...demoPeople].filter(p=>!term||p.name?.toLowerCase().includes(term));
-  const sort='Priority';
-  const hasClip=examples.some(r=>r.video&&r.type===type);
   const intro=useRef(null);
   useEffect(()=>{
     function fade(){
@@ -182,44 +179,35 @@ export default function Directory(){
       <div className="people">{people.map(p=><Author key={p.slug||'demo'+p.index} person={p}/>)}</div>
       {directory&&<a href="#profile">Manage your visibility in My Profile</a>}
     </section>}
-    {!directory&&term&&['Contribution','Issue'].map(kind=><section key={kind}>
-      <h2>{kind==='Issue'?'Issue reports':'Contribution posts'}</h2>
-      <PublicActivity city={city} type={kind} sort={sort} term={term} demos={examples.some(row=>row.type===kind&&matches(row,term))}/>
-      <div className="action-grid"><Examples type={kind} city={city} sort={sort} term={term}/></div>
-    </section>)}
-    {!nearby&&<>
-      <div className="story-filters" role="group" aria-label="Community activity">
-        {['Contribution','Issue'].map(t=><button key={t} aria-pressed={type===t} onClick={()=>filter(t)}>{t==='Contribution'?'Conservation contributions':'Issue reports'}</button>)}
-      </div>
-      {hasClip&&<div className="action-grid" aria-label="Featured simulation">
-        <Examples featured type={type} city={city} sort={sort}/>
-      </div>}
-      {error&&<p role="alert">Simulated posts unavailable. Refresh to retry.</p>}
-      <PublicActivity key={city+type+version} city={city} type={type} sort={sort}/>
-      <p className="demo-disclosure"><Badge/> Simulations in Delhi and Bengaluru · Videos are featured for illustration, not evidence.</p>
-      <div className="action-grid"><Examples featured={false} type={type} city={city} sort={sort}/></div>
-    </>}
+    {error&&<p role="alert">Simulated posts unavailable. Refresh to retry.</p>}
+    {!directory&&<MixedFeed key={version} examples={examples} term={term}/>}
   </main>;
 }
 
-function PublicActivity({city,type,sort,term="",demos}){
+function useActivity(path){
   const [rows,set]=useState(null);
-  const issues=type==='Issue';
   useEffect(()=>{
     let active=true;
-    const load=()=>request(issues?'reports/public?mine=1':'contributions/community?city='+city)
+    const load=()=>request(path)
       .then(data=>{if(active)set(data)});
     const refresh=singleFlight(load);
     const remove=registerPull(refresh);
     refresh().catch(()=>{if(active)set(false)});
     return ()=>{active=false;remove()};
-  },[city,issues]);
-  if(!rows)return <p role="status">{rows===null?<Loader/>:'Public activity unavailable.'}</p>;
-  const visible=ranked(rows,sort).filter(row=>matches(row,term));
-  if(!visible.length)return term&&!demos?<p>No matching posts.</p>:null;
+  },[path]);
+  return rows;
+}
+
+function MixedFeed({examples,term}){
+  const reports=useActivity('reports/public?mine=1');
+  const posts=useActivity('contributions/community?city=all');
+  const visible=mixedFeed([...(posts||[]),...(reports||[])],examples).filter(row=>matches(row,term));
   return <div className="action-grid">
-    {visible.map(row=>issues?<article className="real-post" key={row.lat+','+row.lon}>
-      <b>{Object.keys(row.counts).some(k=>k.includes("illegal dumping"))?<Truck size={18}/>:<Trash2 size={18}/>} Delhi · Approximate area {row.lat}° N, {row.lon}° E</b>
+    {term&&<h2>Posts</h2>}
+    {(reports===false||posts===false)&&<p role="alert">Some public activity is unavailable.</p>}
+    {reports===null||posts===null?<Loader/>:!visible.length&&term&&<p>No matching posts.</p>}
+    {visible.map(row=>row.demo?<ActivityCard key={row.postId} row={row}/>:row.counts?<article className="real-post" key={row.lat+','+row.lon}>
+      <b>{Object.keys(row.counts).some(k=>k.includes("illegal dumping"))?<Truck size={18}/>:<Trash2 size={18}/>} Citizen report · Delhi · Approximate area {row.lat}° N, {row.lon}° E</b>
       {Object.entries(row.counts).map(([label,count])=><p key={label}>{label} · {count}</p>)}
       {row.targets?.map(t=><div key={t.key} style={{display:"flow-root"}}><PostMenu id={t.key} owned={t.mine}/>{t.title}</div>)}
       <small>Grouped location · not an incident address</small>

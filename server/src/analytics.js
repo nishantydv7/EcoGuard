@@ -1,4 +1,6 @@
+import {breaks} from '../../shared/cpcb.mjs';
 const metrics=['AQI','PM2.5','PM10'];
+const stationMetrics=['AQI',...Object.keys(breaks)];
 const fields=['temperatureMeanC','humidityMeanPct','windMax10mKmh'];
 const mean=values=>values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
 
@@ -16,12 +18,12 @@ export function correlation(pairs){
   return {n,r:xx&&yy?Math.max(-1,Math.min(1,xy/Math.sqrt(xx*yy))):null};
 }
 
-function bucket(label){
-  return {label,possible:0,values:Object.fromEntries(metrics.map(k=>[k,[]]))};
+function bucket(label,keys=metrics){
+  return {label,possible:0,values:Object.fromEntries(keys.map(k=>[k,[]]))};
 }
 function summarize({label,possible,values}){
   const result={label,possible};
-  for(const key of metrics){
+  for(const key of Object.keys(values)){
     const n=values[key].length;
     result[key]={n,avg:mean(values[key]),coverage:possible?n/possible:null};
   }
@@ -31,7 +33,8 @@ function summarize({label,possible,values}){
 
 export function analyze(data,from,to,ids,interval){
   const days=new Map(), periods=new Map(), seasons=new Map();
-  const stations=new Map(ids.map(id=>[id,bucket(id)]));
+  const stationKeys=interval==='monthly'?stationMetrics:metrics;
+  const stations=new Map(ids.map(id=>[id,bucket(id,stationKeys)]));
   const total=bucket('Overall'), categories={};
   const width={daily:10,monthly:7,yearly:4}[interval];
   // Build the calendar first: days with no rows still count toward coverage.
@@ -55,8 +58,12 @@ export function analyze(data,from,to,ids,interval){
       const name=readings.AQI_Bucket??'Unclassified';
       categories[name]=(categories[name]??0)+1;
     }
-    for(const group of [...day.groups,stations.get(stationId)]){
-      for(const key of metrics)if(Number.isFinite(readings[key]))group.values[key].push(readings[key]);
+    const station=stations.get(stationId);
+    for(const key of stationKeys){
+      const value=readings[key];
+      if(!Number.isFinite(value)||value<0)continue;
+      station.values[key].push(value);
+      if(metrics.includes(key))for(const group of day.groups)group.values[key].push(value);
     }
   }
   const pairs=Object.fromEntries(fields.map(k=>[k,[]]));

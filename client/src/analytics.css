@@ -170,3 +170,46 @@ html[data-theme=dark] .analytics .metrics section :is(strong,small,svg){color:#b
  .analytics .city-picker{font-size:12px;gap:1px}
  .analytics .city-picker svg{width:12px}
 }
+
+.analytics .air-dashboard{
+  --trend:#07846a;--plot-bg:white;
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:18px
+}
+[data-theme=dark] .analytics .air-dashboard{--trend:var(--mint);--plot-bg:var(--surface)}
+.analytics .air-dashboard>section{margin:0;padding:clamp(14px,2vw,22px);border-radius:16px;animation:none;grid-column:auto}
+.air-dashboard h2{font-size:18px}
+.air-dashboard small{display:block;font-size:13px;line-height:1.45;margin:5px 0 0}
+.annual-index>div{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}
+.air-dashboard section.annual-index>div strong{font-size:clamp(36px,4vw,56px);letter-spacing:-1px;float:none;margin:0;line-height:1.2}
+.annual-index b{border-radius:20px;padding:5px 12px;font-size:14px}
+.air-dashboard .plot{height:150px}
+.air-dashboard input[type=range]{width:calc(100% - 42px);margin:6px 0 0 42px;accent-color:var(--trend)}
+.months-axis{display:flex;justify-content:space-between;margin:0 -8px 10px 34px;font-size:11px}
+.distribution{display:grid;grid-template-columns:minmax(125px,1fr) minmax(205px,1.4fr);align-items:center;gap:10px}
+.distribution small{grid-column:1/-1}
+.ring{position:relative;max-width:215px;width:100%;margin:auto}
+.ring svg{display:block;width:100%}
+.ring>div{position:absolute;inset:16%;display:grid;align-content:center;text-align:center;font-size:12px;pointer-events:none}
+.ring b{font-size:22px}
+.analytics .air-dashboard button{display:grid;align-items:center;gap:6px;background:none;color:inherit;border:0;border-radius:7px;padding:6px 3px;width:100%;font-size:13px;text-align:left;font-variant-numeric:tabular-nums}
+.analytics .air-dashboard button:is(:hover,:focus-visible,[aria-pressed=true]){background:color-mix(in srgb,var(--trend) 12%,transparent)}
+.distribution button{grid-template-columns:10px 1fr auto 48px;min-height:38px}
+.distribution button b{text-align:right}
+.distribution button span{height:10px;border-radius:50%}
+.station-gases select{width:100%;min-width:0;max-width:100%;font-size:14px;padding:7px;border-radius:8px;text-overflow:ellipsis}
+.gas-group{padding:4px 0}
+.gas-group+.gas-group{border-top:1px solid var(--line)}
+.gas-group button{grid-template-columns:44px 52px 1fr auto;min-height:33px}
+.gas-group button>span:nth-child(2){font-size:11px}
+.gas-line,.gas-line span{height:9px;border-radius:4px;display:block;background:var(--gas)}
+.gas-line{background:color-mix(in srgb,var(--gas) 13%,transparent)}
+@media(max-width:960px){
+ .distribution{grid-template-columns:1fr}
+ .ring{max-width:160px}
+}
+@media(max-width:760px){.analytics .air-dashboard{grid-template-columns:1fr}}
+@media(max-width:450px),(min-width:761px) and (max-width:900px){
+ .months-axis span:nth-child(even){visibility:hidden}
+ .months-axis{display:grid;grid-template-columns:repeat(12,1fr);margin-right:-13px}
+ .analytics .gas-group button{font-size:12px;gap:3px;grid-template-columns:39px 46px 1fr auto}
+}

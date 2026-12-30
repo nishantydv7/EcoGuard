@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ranked} from '../../client/src/priority.js';
+import {ranked,mixedFeed} from '../../client/src/priority.js';
 
 test('community ranking keeps demos, private decisions and synthetic posts out',()=>{
   const post={_id:'a',status:'approved',demo:false,date:'2025-05-02',area:'Park'};
@@ -20,4 +20,15 @@ test('coarse issue cells prioritize active dumping without vote or volume bias',
   const rows=[area(1,'resolved · garbage',20),area(2,'verified · garbage',4),area(3,'verified · illegal dumping',1)];
   assert.deepEqual(ranked([...rows,area(4,'pending · garbage',50)],'Priority'),[rows[2],rows[1],rows[0]]);
   assert.deepEqual(ranked(rows,'Latest'),rows);
+});
+
+test('one mixed feed preserves eligibility, type discovery and featured simulations',()=>{
+  const demo=type=>({demo:true,type});
+  const video={...demo('Issue'),video:true};
+  const report={lat:28,lon:77,counts:{'verified · garbage':1}};
+  const post={status:'approved',demo:false};
+  const demoPost=demo('Contribution');
+  const rows=mixedFeed([post,report,{...post,status:'pending'}],[demoPost,video,demo('Review')]);
+  assert.deepEqual(rows,[video,report,demoPost,post]);
+  assert.deepEqual(mixedFeed([],[]),[]);
 });

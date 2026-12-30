@@ -64,8 +64,8 @@ async function metadata(db,city){
 }
 
 // The landing view needs one calendar year, not the entire monitoring archive.
-async function overviewYear(db,city,info){
-  const {summary}=info,year=summary.range[1].slice(0,4);
+async function overviewYear(db,city,info,year=info.summary.range[1].slice(0,4)){
+  const {summary}=info;
   const query={city,date:{$gte:year+'-01-01',$lte:year+'-12-31'}};
   const airRows=db.collection('historicalAir'),weatherRows=db.collection('historicalWeather');
   const [air,weather,airCount,weatherCount]=await Promise.all([
@@ -80,8 +80,8 @@ async function overviewYear(db,city,info){
   return {...info,air,weather};
 }
 
-function overview(data){
-  const {stations,summary}=data,year=summary.range[1].slice(0,4);
+function overview(data,year=data.summary.range[1].slice(0,4)){
+  const {stations,summary}=data;
   const from=year+'-01-01',to=year+'-12-31';
   const result=analyze(data,from,to,stations.map(s=>s.stationId),'monthly');
   result.insight=insight(summary.city,'Air',from+'/'+to,result);
@@ -101,14 +101,17 @@ export function historyRouter(db) {
   router.get('/analytics/overview',async(req,res)=>{
     const city=req.query.city??'Delhi';
     if(!['Delhi','Bengaluru'].includes(city))return res.status(400).json({error:'Unsupported city'});
-    if(!overviews.has(city)){
-      const data=cache.get(city)??(db?getMeta(city).then(info=>overviewYear(db,city,info)):fullCity(city));
-      overviews.set(city,data.then(overview).catch(error=>{
-        overviews.delete(city);
-        throw error;
-      }));
+    try{
+      const info=await (cache.get(city)??(db?getMeta(city):fullCity(city)));
+      const year=req.query.year??info.summary.range[1].slice(0,4);
+      if(typeof year!=='string'||!/^\d{4}$/.test(year)||!Object.hasOwn(info.summary.years,year))
+        return res.status(400).json({error:'Choose a valid air year.'});
+      const bundle=await cached(overviews,city+':'+year,async()=>{
+        const data=info.air?info:await overviewYear(db,city,info,year);
+        return overview(data,year);
+      });
+      res.json(req.query.year===undefined?bundle:bundle.result);
     }
-    try{res.json(await overviews.get(city))}
     catch{res.status(503).json({error:'Historical data unavailable.'})}
   });
   function fullCity(city){

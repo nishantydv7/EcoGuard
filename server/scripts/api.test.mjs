@@ -584,3 +584,26 @@ test('overview limits Atlas reads to the latest year, retries failures and reuse
   assert.equal(reads.length,4);
   for(const query of reads)assert.deepEqual(query,{city,date:{$gte:date,$lte:'2025-12-31'}});
 });
+
+test('Air overview uses each city/year’s observed AQIs and independent concentration counts',async()=>{
+  for(const city of ['Delhi','Bengaluru']){
+    const path='analytics/overview?city='+city+'&year=';
+    const result=await json(path+'2020');
+    assert.equal(result.trends.length,12);
+    assert.equal(result.from,'2020-01-01');
+    assert.equal(Object.values(result.categories).reduce((sum,n)=>sum+n,0),result.summary.AQI.n);
+    const gap=await json(path+'2024');
+    assert.equal(gap.summary.AQI.n,0);
+    assert.ok(gap.trends.every(month=>month.AQI.avg===null));
+    assert.equal((await get(path+'2026')).status,400);
+    const source=JSON.parse(gunzipSync(readFileSync(new URL('../data/prepared/open/'+city+'/air.json.gz',import.meta.url))));
+    const annual=source.filter(r=>r.date.startsWith('2020-'));
+    for(const key of ['PM2.5','PM10','NH3','CO','NO2','SO2','O3']){
+      const station=result.stations.find(s=>s[key].n)||result.stations[0];
+      const values=annual.filter(r=>r.stationId===station.label).map(r=>r.readings[key]).filter(Number.isFinite);
+      assert.equal(station[key].n,values.length);
+      if(values.length)assert.ok(Math.abs(station[key].avg-values.reduce((a,b)=>a+b,0)/values.length)<1e-7);
+      else assert.equal(station[key].avg,null);
+    }
+  }
+});

@@ -9,7 +9,7 @@ export default function Tour({dismiss,summary}){
     ['.view-switch h2',summary.city+' air quality','Explore calculated AQI from OpenAQ measurements: '+summary.range.join(' – ')+'. Missing years are gaps, not clean air.'],
     ['.overview-period label','Choose a period','Use Year to revisit a different year. The date range follows the selected year.'],
     ['.overview-cards > :first-child','Read the summary','Check average AQI and station coverage. Higher AQI means worse air quality.'],
-    ['.trend-heading h2','Explore the trend','See the monthly change here. Open Detailed Analysis for the interactive chart and other intervals.'],
+    ['.trend-heading h2','Explore the trend','Tap or slide to inspect a month. Open Detailed Analysis for other intervals.'],
     ['.overview-insights > small','Find insights','These comparisons come from available records. The notes below each fact explain which months or stations were included.'],
     ['.analysis-mode button','Explore Detailed Analysis','After finishing, select Detailed Analysis for station comparisons, pollutants, custom dates and weather relationships.']
   ];

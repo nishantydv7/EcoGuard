@@ -14,6 +14,7 @@ import { Leaf, ShieldCheck, Bell, Camera, Megaphone, X, Plus, TreeDeciduous, Cha
 import MapPage,{NaturePage} from './MapPage';
 import Pages from './Pages';
 import './style.css';
+import './dark.css';
 
 const links = {home:'Home',map:'My Air & Water',nature:'Nature Explorer',analytics:'Analytics',community:'Community',admin:'Owner/Admin'};
 function AirWater(){

@@ -1,0 +1,94 @@
+/* Shared nighttime surfaces. Keep data colors and photographic media intact. */
+html[data-theme=dark]{
+  color-scheme:dark;
+  --canvas:#080A09;--bar:#050706;--surface:#141917;--raised:#1C2521;
+  --edge:#303D38;--primary-text:#F5F7F6;--secondary-text:#B6C4BD;
+  --emerald:#07846A;--mint:#6AF5BC;
+}
+html[data-theme=dark] body{
+  --green:var(--mint);--line:var(--edge);--shadow:none;
+  background-color:var(--canvas);color:var(--primary-text);
+}
+html[data-theme=dark] body:has(main){
+  background-color:var(--canvas);
+}
+html[data-theme=dark] body:has(:is(.page.submissions,.analytics,.directory-page,.inbox,.my-profile)){
+  background:var(--canvas);
+}
+html[data-theme=dark] body :is(.citizen,.my-profile,.profile-panel,.inbox,.explorer,.access,dialog,.analytics){
+  --night:var(--canvas);--paper:var(--surface);--field:var(--raised);--soft:var(--raised);
+  --ink:var(--primary-text);--muted:var(--secondary-text);--accent:var(--mint);
+  --stroke:#53665d;--mint:#6AF5BC;--edge:#303D38;--on:var(--canvas);
+  --sent:#105241;--received:var(--raised);
+}
+html[data-theme=dark] body :is(header,nav.dock,header nav.open,.chat-bar){
+  background:var(--bar);border-color:var(--edge);box-shadow:none;color:var(--primary-text)
+}
+html[data-theme=dark] body :is(.brand,header nav a,.header-login,.updates,.dock a){color:var(--primary-text)}
+html[data-theme=dark] body header nav a[aria-current],html[data-theme=dark] body .dock a[aria-current]{color:var(--mint)}
+html[data-theme=dark] body .dock a[aria-current]{background:var(--raised);box-shadow:none}
+html[data-theme=dark] body :is(main,dialog,#account-links) :is(input:not([type=range],[type=checkbox],[type=radio]),select,textarea){
+  color:var(--primary-text);background-color:var(--raised);border-color:#53665d
+}
+html[data-theme=dark] body :is(input,textarea)::placeholder{color:var(--secondary-text)}
+html[data-theme=dark] body :is(button,summary,a,input,select,textarea):focus-visible{outline:2px solid var(--mint);outline-offset:2px;box-shadow:none}
+html[data-theme=dark] body :is(.page,.my-profile,.inbox,.access,.explorer,.workspace){color:var(--primary-text)}
+html[data-theme=dark] body :is(.page .cards a,.steps,.mission,.invitation,.access>section,.page.citizen form,.page.submissions .submission-list article,.profile-feed,.public-preview,.inbox,.conversation,.inbox.dedicated-chat form,dialog,#account-links,.directory-page .real-post,.directory-page .action-card,.story-detail,.workspace aside,.workspace .air-profile,.workspace .water,.explorer .place-row,.explorer .map-caption,.explorer .place-card,.explorer .field-entry,.nature details,.visitor-reviews article){
+  background:var(--surface);border-color:var(--edge);box-shadow:none;color:var(--primary-text)
+}
+html[data-theme=dark] body :is(.page .cards a:hover,.workspace .water-note,.workspace .archive-gap,.workspace .annual-parameters>div,.workspace .water-row:hover,.workspace .list button:hover,.workspace .list button[aria-pressed=true],.explorer .place-row:hover,.explorer-city,.directory-page .people button,.page .submission-grid a,.profile-tile .text-tile,.thread .bubble:not(.mine),#account-links a:hover,#account-links button:hover){
+  background:var(--raised);color:var(--primary-text);border-color:var(--edge)
+}
+html[data-theme=dark] body :is(.page,.my-profile,.access,.workspace,.inbox,.profile-panel,.public-preview) :is(h1,h2,h3,.open-story,.open-story strong,.author-link,.water-row,.list button,.detail strong,.live-value,.list .aqi,.measure,.measure strong,.profile-name,.conversation,.story-detail){
+  color:var(--primary-text)
+}
+html[data-theme=dark] body :is(.eco-hero,.cards,.steps,.mission,.invitation,.home-footer,.directory-page,.access,.my-profile,.public-preview,.inbox,.workspace aside,.profile-panel) :is(p:not([role=alert]),small,em,.history,.open-story>span,.profile-info){
+  color:var(--secondary-text)
+}
+html[data-theme=dark] body :is(.page .meet,.tour-link,.map-help summary,.theme-toggle,.access a,.profile-panel label,.explorer .place-row small,.directory-page .open-story b,.workspace .air-profile a,.workspace .area-search a,.workspace .water a,.workspace .live-back,.updates svg){color:var(--mint)}
+html[data-theme=dark] body :is(.page,.access,.profile-panel,.inbox,header,.workspace) .primary{background:var(--emerald);color:white}
+html[data-theme=dark] body .workspace :is(.monitoring-title,.quality-bar,.mapwrap,.map){background:var(--surface);color:var(--primary-text)}
+html[data-theme=dark] body .workspace .quality-bar div{background:var(--raised)}
+html[data-theme=dark] body :is(.quality-bar,.place-types,.submission-tabs) button[aria-pressed=true]{background:var(--mint);color:var(--bar)}
+html[data-theme=dark] body .workspace aside :is(.list button,.water-row,.measure,.map-filters,.history){border-color:var(--edge)}
+html[data-theme=dark] body .workspace aside .live-profile .water-row .demo-value small{background:var(--raised);color:var(--mint)}
+/* Filter only OSM tiles, not overlays, pins, tooltips or attribution. */
+html[data-theme=dark] body :is(.workspace,.explorer) .map .leaflet-tile-pane{filter:invert(1) grayscale(.94) brightness(.89) contrast(.96)}
+html[data-theme=dark] body .mapwrap :is(.controls button,.legend,.leaflet-tooltip,.leaflet-control-attribution,.layer label){
+  background:var(--surface);color:var(--primary-text);border-color:var(--edge);box-shadow:none
+}
+html[data-theme=dark] body .mapwrap :is(.controls button:hover,.leaflet-control-attribution a){color:var(--mint)}
+html[data-theme=dark] body .analytics :is(section,.choices,.pair,.meaning,.readout,.point-hint,.metrics section:nth-child(n),.overview-insights>div){
+  background:var(--surface);color:var(--primary-text);border-color:var(--edge);box-shadow:none
+}
+html[data-theme=dark] body .analytics :is(.overview-insights>div,.readout,.meaning,.pair){background:transparent}
+html[data-theme=dark] body .analytics :is(h1,h2,h3,strong,.metrics section strong,.readout,.overview-period select,.city-picker,.analysis-mode strong){color:var(--primary-text)}
+html[data-theme=dark] body .analytics :is(p,small,.plot span,.axis-name,.time-axis,.chart-key,.overview-period,.metrics section small,.topics button,.brief){color:var(--secondary-text)}
+html[data-theme=dark] body .analytics :is(.topics button[aria-pressed=true],.analysis-mode button,.tour-start,summary,a,.attention,.page-leaf){color:var(--mint);border-color:var(--mint)}
+html[data-theme=dark] body .analytics :is(.city-picker select,.overview-period select){background:transparent}
+html[data-theme=dark] body .analytics .topics{border-color:var(--edge)}
+html[data-theme=dark] body :is(main.directory-page,main.moderation,main.access,.explorer-content){background-color:var(--canvas)}
+html[data-theme=dark] body .mapwrap .layer,
+html[data-theme=dark] body :is(.profile-reports section,.community article,.citizen .submission-list section,.directory-page>section,.my-profile .profile-panel,.explorer .nature .community article){
+  background:var(--surface);color:var(--primary-text);border-color:var(--edge);box-shadow:none
+}
+html[data-theme=dark] body :is(.workspace .index-preview,.workspace aside .detail,.my-profile .profile-info>div,.explorer .knowledge [role=tablist]){
+  background:var(--raised);color:var(--primary-text);box-shadow:none
+}
+html[data-theme=dark] body .inbox{--mist:var(--canvas)}
+html[data-theme=dark] body .analytics .air-dashboard .plot svg>path:first-child{stroke:var(--edge)}
+html[data-theme=dark] body .analytics .point-hint{background:var(--raised);border:1px solid var(--edge)}
+html[data-theme=dark] body:has(main.page>.cards),
+html[data-theme=dark] body:has(.page.moderation){background:var(--canvas)}
+html[data-theme=dark] body .page .cards a i{background:var(--raised);color:var(--mint)}
+html[data-theme=dark] body .analytics :is(.bars>div,.sample-line):is(:hover,:focus-within),
+html[data-theme=dark] body .analytics :is(.tabs,.choices,select option){background:var(--raised);color:var(--primary-text)}
+html[data-theme=dark] body .analytics :is(p.caution,.scale summary){color:#ffdc9c;background:#382e1c}
+html[data-theme=dark] body .analytics .tabs button:not([aria-pressed=true]){color:var(--secondary-text)}
+html[data-theme=dark] body .analytics .tabs button[aria-pressed=true]{color:var(--bar);background:var(--mint)}
+html[data-theme=dark] body main .source-list,
+html[data-theme=dark] body .analytics .controls-row summary{background:var(--raised);color:var(--primary-text);border-color:var(--edge)}
+html[data-theme=dark] body main .source-list :is(p,small,strong){color:var(--secondary-text);border-color:var(--edge)}
+html[data-theme=dark] body main .source-list a,
+html[data-theme=dark] body .analytics .choices button{color:var(--mint)}
+html[data-theme=dark] body .analytics .sample-line .outside{color:#ffbc8b}

@@ -10,6 +10,7 @@ import Tour,{needsTour} from "./Tour";
 import {createContext,useContext,useEffect,useState} from 'react';
 import {Wind,Droplets,CloudSun,CircleHelp,Activity,CalendarDays,RadioTower,ChartNoAxesCombined,Lightbulb} from 'lucide-react';
 import './analytics.css';
+import AirCharts from './AirCharts';
 
 const AnalyticsCity=createContext(null);
 function useStats(url,initial){
@@ -91,7 +92,7 @@ function Trend({data,metric,simple=false}){
   const x=i=>rows.length===1?500:10+i*980/(rows.length-1);
   const y=v=>205-190*v.avg/max;
   const point=values[index];
-  const usable=v=>v.coverage>=0.9;
+  const usable=v=>simple?v.n>0:v.coverage>=0.9;
   const ranges=rows.map(r=>bounds(r.label,data.from,data.to));
   const {start,end,partial}=ranges[index];
   const selected=start===end?periodName(start):periodName(start)+' – '+periodName(end);
@@ -99,21 +100,27 @@ function Trend({data,metric,simple=false}){
   const ticks=[...new Set([0,0.25,0.5,0.75,1].map(f=>Math.round(f*(rows.length-1))))];
   const joined=i=>i>0&&i<values.length&&usable(values[i])&&usable(values[i-1])&&!ranges[i].partial&&!ranges[i-1].partial;
   const path=values.map((v,i)=>usable(v)?(joined(i)?'L':'M')+x(i)+' '+y(v):'').join(' ');
+  const fills=simple?values.map((v,i)=>joined(i)?'M'+x(i-1)+' 205 L'+x(i-1)+' '+y(values[i-1])+' L'+x(i)+' '+y(v)+' V205Z':'').join(' '):'';
   return <>
-    <div className="readout"><strong>{periodName(rows[index].label)} · {metric} {num(point.avg)}</strong> {simple?num(point.n)+' readings':point.n+' / '+rows[index].possible+' readings · '+pct(point.coverage)+' coverage'}</div>
-    <small className="axis-name">Average {metric}{unit} ↑</small>
+    {!simple&&<>
+    <div className="readout"><strong>{periodName(rows[index].label)} · {metric} {num(point.avg)}</strong> {point.n+' / '+rows[index].possible+' readings · '+pct(point.coverage)+' coverage'}</div>
+    <small className="axis-name">Average {metric}{unit} ↑</small></>}
     <div className="plot"><span>{num(max)}</span><span>0</span><span className="half">{num(max/2)}</span>
       <svg viewBox="0 0 1000 215" preserveAspectRatio="none" role="img" aria-label={metric+' means over time. Use the slider for exact values.'}
         onPointerDown={focusPoint} onPointerMove={focusPoint} onPointerLeave={e=>{if(e.pointerType==='mouse')inspect(false)}} onPointerCancel={()=>inspect(false)}>
         <path d="M0 15H1000 M0 110H1000 M0 205H1000" stroke="#dbe5df"/>
-        <path d={path} stroke="#087755" fill="none" strokeWidth="3" vectorEffect="non-scaling-stroke"/>
+        {simple&&<path d={fills} fill="var(--trend)" opacity=".13"/>}
+        <path d={path} stroke="var(--trend,#087755)" fill="none" strokeWidth="3" vectorEffect="non-scaling-stroke"/>
         {values.map((v,i)=>v.avg!==null&&(!usable(v)||values.length<50||i===index||(!joined(i)&&!joined(i+1)))&&
-          <circle key={i} cx={x(i)} cy={y(v)} r={i===index?7:4} fill={usable(v)?'#087755':'white'} stroke="#196953" strokeWidth="2"/>)}
+          <circle key={i} cx={x(i)} cy={y(v)} r={i===index?7:4} fill={v.coverage>=.9?'var(--trend,#087755)':'var(--plot-bg,white)'} stroke="var(--trend,#196953)" strokeWidth="2"/>)}
         <path d={'M'+x(index)+' 0v210'} stroke="#425c54" strokeDasharray="4 4"/>
       </svg>
       {inspecting&&<output className="point-hint" style={{left:'clamp(72px,'+x(index)/10+'%,calc(100% - 72px))'}}>{periodName(rows[index].label)}<br/>{point.avg==null?'No reading available':metric+' '+num(point.avg)+unit}</output>}
     </div>
     <input onFocus={()=>inspect(true)} onBlur={()=>inspect(false)} aria-label="Inspect trend period" aria-valuetext={selected+" "+metric+" "+num(point.avg)+unit} type="range" min="0" max={rows.length-1} value={index} onChange={e=>set(+e.target.value)}/>
+    {simple?<><div className="months-axis">{rows.map(r=><span key={r.label}>{periodName(r.label).slice(0,3)}</span>)}</div>
+      <small aria-live="polite">{periodName(rows[index].label)} · {point.n?num(point.avg)+" AQI · "+num(point.n)+" station-days":"Data unavailable"}</small>
+      <small>Open dots: under 90% coverage. Gaps are missing data.</small></>:<>
     <div className="time-axis">{ticks.map(i=><span key={i} style={{left:x(i)/10+'%'}}>{periodName(rows[i].label)}{ranges[i].partial?'*':''}</span>)}</div>
     <div className="chart-key">● At least 90% available　○ Limited data　┊ Selected period
       <br/>Gaps do not mean zero. {ranges.some(r=>r.partial)&&'* Partial periods are not connected. '}Tap or slide to explore.</div>
@@ -123,7 +130,7 @@ function Trend({data,metric,simple=false}){
         <>No {metric} readings are available. This does not mean clean air.</>}</p>
       {point.n>0&&(point.coverage<0.9||data.stations.length===1)&&<p className="caution">{(start===end&&point.n===1)||data.stations.length===1?'Only one station contributed. ':''}{pct(point.coverage)} of expected readings available. This may not represent the whole city.</p>}
       {point.above500>0&&<p className="caution">{point.avg>500?'This average exceeds India’s 0–500 AQI scale. ':''}{point.above500} above-scale source {point.above500===1?'value is':'values are'} included and can raise the average.</p>}
-    </div>
+    </div></>}
   </>;
 }
 
@@ -211,9 +218,7 @@ function Reports({simple}){
 function Overview({stations,summary,initial}){
   const city=useContext(AnalyticsCity);
   const [year,choose]=useState(summary.range[1].slice(0,4));
-  const interval="monthly";
-  const from=year+"-01-01",to=year+"-12-31";
-  const [data,state]=useStats('analytics/air?'+new URLSearchParams({from,to,interval}),year===summary.range[1].slice(0,4)?initial:null);
+  const [data,state]=useStats('analytics/overview?year='+year,year===summary.range[1].slice(0,4)?initial:null);
   const period='Jan–Dec '+year;
   return <>
     <div className="overview-period">
@@ -222,10 +227,10 @@ function Overview({stations,summary,initial}){
       </select></label>
       <span title={period}>Jan–Dec</span>
     </div>
-    {state||<Snapshot data={data}/>}
+    {state||<AirCharts key={year} {...{stations,summary,data,city,year}}><Trend data={data} metric="AQI" simple/></AirCharts>}
     <Brief item={data?.insight}/>
     <section>
-      <div className="ends trend-heading"><h2>Monthly Air Quality Summary</h2><small>Calculated AQI</small></div>
+      <h2>Monthly change &amp; coverage</h2>
       {data&&<Change data={data}/>}
       {data&&<Confidence data={data}/>}
       {!state&&!data?.summary.AQI.n&&<p>No AQI readings for this period.</p>}
@@ -241,17 +246,6 @@ function Change({data}){
   const delta=last.AQI.avg-previous.AQI.avg;
   return <p><strong>{periodName(last.label)}: average AQI {num(last.AQI.avg)}</strong> · {Math.abs(delta)<0.05?'almost unchanged from':num(Math.abs(delta))+(delta>0?' higher':' lower')} than {periodName(previous.label)} ({num(previous.AQI.avg)}). Higher AQI means worse air quality.
     {Math.min(previous.AQI.coverage,last.AQI.coverage)<0.9&&' Limited coverage: the stations reporting can differ. This is not a citywide trend.'}</p>;
-}
-
-function Snapshot({data}){
-  const {AQI}=data.summary;
-  const cards=[
-    [Activity,'Average AQI',num(AQI.avg),'Average across stations and days with AQI. Not today’s or an official city AQI.'],
-    [RadioTower,'Stations with data',data.stations.filter(s=>s.AQI.n).length+' of '+data.stations.length,'At least one calculated AQI.'],
-    [CalendarDays,'Data available',pct(AQI.coverage),num(AQI.n)+' daily station readings.']
-  ];
-  return <div className="metrics overview-cards">{cards.map(([Icon,title,value,note])=>
-    <section key={title}><small><Icon size={17}/>{title}</small><strong>{value}</strong>{note}</section>)}</div>;
 }
 
 function Insights({data,stations,period}){

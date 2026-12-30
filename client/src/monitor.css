@@ -61,13 +61,13 @@ html[data-theme=dark] .workspace aside .water-help .dismiss{color:#114a40}
 .live-profile .demo-value{text-align:center;font-size:18px;line-height:1.2}
 .live-profile .demo-value small{display:block;background:#d3f6e9;color:#124939;border-radius:5px;padding:2px 5px;font-size:12px;font-weight:700}
 .live-profile .live-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.live-grid [data-gas="PM2.5"]{--gas:#9859eb}
-.live-grid [data-gas=PM10]{--gas:#6366ec}
-.live-grid [data-gas=NH3]{--gas:#0ba38e}
-.live-grid [data-gas=CO]{--gas:#3686ed}
-.live-grid [data-gas=NO2]{--gas:#d99416}
-.live-grid [data-gas=SO2]{--gas:#e95980}
-.live-grid [data-gas=O3]{--gas:#04abc6}
+:is(.live-grid,.station-gases) [data-gas="PM2.5"]{--gas:#9859eb}
+:is(.live-grid,.station-gases) [data-gas=PM10]{--gas:#6366ec}
+:is(.live-grid,.station-gases) [data-gas=NH3]{--gas:#0ba38e}
+:is(.live-grid,.station-gases) [data-gas=CO]{--gas:#3686ed}
+:is(.live-grid,.station-gases) [data-gas=NO2]{--gas:#d99416}
+:is(.live-grid,.station-gases) [data-gas=SO2]{--gas:#e95980}
+:is(.live-grid,.station-gases) [data-gas=O3]{--gas:#04abc6}
 .workspace .live-grid .measure{height:100%;grid-template-columns:1fr;gap:5px;padding:10px;border:0;border-left:3px solid var(--gas);background:color-mix(in srgb,var(--gas) 12%,transparent);border-radius:9px}
 .workspace .live-grid .measure strong{text-align:left;font-size:18px}
 .workspace .live-grid .indicator{background:transparent;color:inherit;padding:0}
