@@ -3,13 +3,14 @@ import {useState,useEffect} from 'react';
 import {SlidersHorizontal} from 'lucide-react';
 import './monitor.css';
 
-export default function MapFilters({description,children,query,search,input}){
+export default function MapFilters({description,children,query,search,input,suggestions}){
   const [open,toggle]=useState(false);
   return <div className="map-filters">
     <div className="filter-row">
-      {search&&<input ref={input} type="search" aria-label="Search stations" placeholder="Search stations…" value={query} onChange={e=>search(e.target.value)}/>}
+      {search&&<input ref={input} type="search" aria-label="Search areas or stations" placeholder="Search areas or stations" value={query} onKeyDown={e=>{if(e.key==="Escape")search("")}} onChange={e=>search(e.target.value)}/>}
       <button aria-expanded={open} onClick={()=>toggle(!open)}><SlidersHorizontal size={15}/> Filters</button>
     </div>
+    {suggestions}
     <small>{description}</small>
     <div hidden={!open}>{children}</div>
   </div>;

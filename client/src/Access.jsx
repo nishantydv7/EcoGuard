@@ -1,4 +1,5 @@
-import {useState,useEffect} from 'react';
+import {login} from './login';
+import {useState,useEffect,useRef} from 'react';
 import {Leaf} from 'lucide-react';
 import {request} from './request';
 import './access.css';
@@ -29,6 +30,8 @@ export default function Access({page,refresh,returnPage}){
   const verify=page==='verify-email',register=page==='register';
   const [pending,set]=useState(()=>{try{return JSON.parse(sessionStorage.getItem(key))}catch{return null}});
   const [time,tick]=useState(Date.now),[busy,wait]=useState(false),[error,fail]=useState(''),[notice,say]=useState('');
+  const pendingLogin=useRef(null);
+  useEffect(()=>()=>pendingLogin.current?.abort(),[]);
   const seconds=Math.max(0,Math.ceil((pending?.until-time)/1000));
   useEffect(()=>{
     if(!verify||!seconds)return;
@@ -37,7 +40,7 @@ export default function Access({page,refresh,returnPage}){
   },[seconds,verify]);
   async function submit(event,resend=false){
     event.preventDefault();
-    if(busy)return;
+    if(busy||pendingLogin.current)return;
     wait(true);fail('');say('');
     try{
       if(resend){
@@ -48,12 +51,19 @@ export default function Access({page,refresh,returnPage}){
       }
       const body=Object.fromEntries(new FormData(event.currentTarget));
       if(verify)body.challenge=pending.challenge;
-      const result=await request('auth/'+page,body);
+      let result;
+      if(page==='login'){
+        const controller=new AbortController();
+        pendingLogin.current=controller;
+        say('Connecting to EcoGuard…');
+        result=await login(body,controller.signal,()=>say('Signing in…'));
+        if(controller.signal.aborted)return;
+      }else result=await request('auth/'+page,body);
       if(register)return begin(result,false,returnPage);
       sessionStorage.removeItem(key);
       if(verify&&pending.legacy){location.hash='profile';return}
       refresh(result);location.hash=safeDestination(verify?pending.destination:returnPage);
-    }catch(e){fail(e.message)}finally{wait(false)}
+    }catch(e){fail(e.message)}finally{pendingLogin.current=null;if(page==='login')say('');wait(false)}
   }
   return <main className="access"><section>
     <Leaf aria-hidden="true" size={34}/>

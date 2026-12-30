@@ -1,6 +1,8 @@
 // Supplement the existing fictional records, never the authenticated submission store.
 // Each outcome belongs to this particular scenario, not a city or agency statistic.
 const contributions={
+  'Aarav/Yamuna Biodiversity Park':['A morning bird count','We compared notes with the guide to avoid counting the same flock twice. The notes stayed with the group.','Checklist shared','birds'],
+  'Aditya/Lalbagh Botanical Garden':['Sketching the canopy','We paired each drawing with the name on its garden label and marked uncertain matches for a return walk.','Journal shared','tree'],
   'Priya/Rohini':['Sorting starts at the bin','Neighbours tried picture labels with examples of food scraps and dry packaging. We moved both bins together so residents could sort in one stop.','Labels installed','bins'],
   'Priya/Bhalswa Lake':['A safer lakeside cleanup','Our guide separates ordinary litter from sharp or unknown material. The group marked a meeting point and left hazardous items for trained staff.','Guide shared','lake'],
   'Vikram/Hauz Khas':['Watch waterbirds without feeding them','We mapped two viewing stops on the public path and discussed why leftovers attract scavengers. Families took home a no-feeding checklist.','Walk completed','birds'],
@@ -21,6 +23,8 @@ const contributions={
   'Prakash/Lalbagh Botanical Garden':['Recognise a tree by its crown','We compared silhouettes from the path with garden labels, leaving branches untouched. Uncertain sketches were marked for review.','Sketchbook shared','tree'],
 };
 const reports={
+  Harjit:['Overflow near the lake path','I noted the nearest gate for the collection team and requested an extra pickup after the weekend.','Pickup requested','overflow'],
+  Tara:['Snack packets by the benches','I sent the park team a description of the bench and asked them to check the nearby bin during their rounds.','Park staff notified','park'],
   Khushi:['Picnic plates beside a sprinkler','A grounds team would need to check the sprinkler before its next cycle and collect the plates without damaging the lawn.','Cleanup requested','park'],
   Nidhi:['Broken bin on the cycle lane','Loose wrappers were catching in bicycle wheels. The request identifies the damaged lid and asks for a replacement, not just another collection.','Repair requested','bins'],
   Priya:['Mixed waste at the market exit','Food scraps and plastic film were piled beside empty recycling containers. A separate organics pickup and clearer signs were suggested.','Awaiting pickup','bags'],

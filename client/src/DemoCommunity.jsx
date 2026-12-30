@@ -8,7 +8,7 @@ import ActivityArt from './ActivityArt';
 import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {PostMenu,usePosts} from './Visibility';
-import {UserRound,Trash2,TriangleAlert,Flame,Waves,TreePine} from 'lucide-react';
+import {X,Truck,UserRound,Trash2,TriangleAlert,Flame,Waves,TreePine} from 'lucide-react';
 import {request} from './request';
 import './demo.css';
 
@@ -40,6 +40,15 @@ function Story({row}){
   </>;
 }
 
+function PublicCover({src}){
+  const [state,set]=useState('loading');
+  if(!src)return <div className="profile-sky"/>;
+  return <div className="profile-sky" aria-busy={state==='loading'}>
+    {state!=='ready'&&<small role="status">{state==='loading'?'Loading cover…':'Cover unavailable'}</small>}
+    <img src={src} alt="" hidden={state!=='ready'} onLoad={()=>set('ready')} onError={()=>set('error')}/>
+  </div>;
+}
+
 export function PublicProfile({person,close}){
   const {examples,version}=usePosts();
   const ref=useRef(null);
@@ -53,9 +62,9 @@ export function PublicProfile({person,close}){
   },[person,examples,version]);
   return createPortal(<dialog ref={ref} className="public-preview" aria-label="Community profile" onClose={close}
     onKeyDown={e=>{if(e.key==='Escape')e.currentTarget.close()}}>
-    <button className="preview-close" onClick={()=>ref.current.close()}>Close</button>
+    <button className="preview-close" aria-label="Close" onClick={()=>ref.current.close()}><X size={18}/></button>
     {!profile?<p role="status">{profile===false?'Profile no longer available.':<Loader/>}</p>:<>
-      <div className="profile-sky">{profile.cover&&<img src={profile.cover} alt=""/>}</div>
+      <PublicCover key={profile.cover} src={profile.cover}/>
       <Portrait person={profile}/><h2>{profile.name||'Name not set'} {profile.demo&&<Badge/>}</h2>
       <ProfileInfo bio={profile.bio} interests={profile.interests} joined={profile.joined}
         counts={profile.demo?null:{reports:profile.activities.filter(a=>a.type==='Issue').length,contributions:profile.activities.filter(a=>a.type==='Contribution').length,reviews:profile.activities.filter(a=>a.type==='Visitor review').length}}/>
@@ -84,11 +93,10 @@ export function Author({person}){
 }
 
 function ActivityCard({row}){
-  const IssueIcon=({Sunita:Flame,Dev:TriangleAlert,Manoj:TriangleAlert,Ajay:TriangleAlert,
+  const IssueIcon=({Sunita:Flame,Dev:TriangleAlert,Manoj:TriangleAlert,Arun:Truck,Ajay:Truck,Ravi:Truck,Geetha:Truck,
     Pragati:Waves,Latha:Waves,Meera:Waves,Ananya:Waves,Sneha:TreePine,Prakash:TreePine})[row.author.name]||Trash2;
   const [open,setOpen]=useState(false);
-  const ref=useRef(null);
-  useEffect(()=>{if(open)ref.current.showModal()},[open]);
+
   return <article className="action-card">
     <div className="post-heading"><Author person={row.author}/><PostMenu id={row.postId} owned={row.mine}/></div>
     {row.video&&<ActivityArt row={row}/>}
@@ -99,23 +107,34 @@ function ActivityCard({row}){
       <span>{row.text}</span><span>{row.detail}</span>
       <b>{row.status} · View details →</b>
     </button>
-    {open&&createPortal(<dialog onClose={()=>setOpen(false)} className="public-preview story-detail" ref={ref} aria-label={row.title}
-      onKeyDown={e=>{if(e.key==='Escape')ref.current.close()}}>
-      <button className="preview-close" onClick={()=>ref.current.close()}>Close</button>
-      <Author person={row.author}/>
-      <small>{row.author.city} · Simulated example</small>
-      <Story row={row}/>
-    </dialog>,document.body)}
+    {open&&<StoryDialog row={row} close={()=>setOpen(false)}/>}
   </article>;
 }
 
-export function Examples({place,type,city,sort="Latest",featured}){
+export function StoryDialog({row,close}){
+  const ref=useRef(null);
+  useEffect(()=>{ref.current.showModal()},[]);
+  return createPortal(<dialog onClose={close} className="public-preview story-detail" ref={ref} aria-label={row.title}
+      onKeyDown={e=>{if(e.key==='Escape')ref.current.close()}}>
+      <button className="preview-close" aria-label="Close" onClick={()=>ref.current.close()}><X size={18}/></button>
+      <Author person={row.author}/>
+      <small>{row.author.city} · Simulated example</small>
+      <Story row={row}/>
+    </dialog>,document.body);
+}
+
+export function Examples({place,type,city,sort="Latest",featured,term=""}){
   const {examples}=usePosts();
-  return ranked(examples.filter(row=>(featured===undefined||!!row.video===featured)&&row.type===type&&(place?row.resourceId===place:(city==="all"||row.author.city===city)))
+  return ranked(examples.filter(row=>matches(row,term)&&(featured===undefined||!!row.video===featured)&&row.type===type&&(place?row.resourceId===place:(city==="all"||row.author.city===city)))
     ,sort,true)
     .map(row=>row.title?<ActivityCard key={row.title} row={row}/>:<article className="example-card" key={row.author.index}>
       <Author person={row.author}/><Story row={row}/>
     </article>);
+}
+
+function matches(row,term){
+  return !term||[row.title,row.caption,row.text,row.detail,row.author?.name,...Object.keys(row.counts||{})]
+    .some(value=>value?.toLowerCase().includes(term));
 }
 
 export default function Directory(){
@@ -123,15 +142,10 @@ export default function Directory(){
   const city='all';
   const [type,filter]=useState('Contribution');
   const [members,set]=useState(null);
-  const directory=useRef(null);
-  const [nearby,show]=useState(false);
-  useEffect(()=>{
-    const observer=new IntersectionObserver(([entry])=>{
-      if(entry.isIntersecting){show(true);observer.disconnect()}
-    },{rootMargin:'700px'});
-    observer.observe(directory.current);
-    return ()=>observer.disconnect();
-  },[]);
+  const [search,change]=useState(''),[directory,show]=useState(false);
+  const term=search.trim().toLowerCase();
+  const nearby=directory||!!term;
+  const people=[...(members||[]),...demoPeople].filter(p=>!term||p.name?.toLowerCase().includes(term));
   const sort='Priority';
   const hasClip=examples.some(r=>r.video&&r.type===type);
   const intro=useRef(null);
@@ -149,6 +163,7 @@ export default function Directory(){
   useEffect(()=>{
     let active=true;
     if(!nearby)return;
+    set(null);
     const load=()=>request('auth/community?city='+city).then(data=>{if(active)set(data)});
     const refresh=singleFlight(load);
     const remove=registerPull(refresh);
@@ -158,7 +173,21 @@ export default function Directory(){
   return <main className="page directory-page">
     <CityHeader title="Community"/>
     <p className="intro-copy" ref={intro}><span>Meet people who choose to share their public activity. Demo profiles and their stories are fictional.</span></p>
-    {city&&<>
+    <div className="community-find">
+      <input type="search" aria-label="Search posts and public profiles" placeholder="Search posts or people" value={search} onChange={e=>change(e.target.value)}/>
+      <button onClick={()=>{show(!directory);change('')}}>{directory?'Back to posts':'All Profiles'}</button>
+    </div>
+    {nearby&&<section><h2>Public profiles</h2>
+      {members===null?<Loader/>:members===false?<p>Member directory unavailable.</p>:!people.length&&<p>No matching profiles.</p>}
+      <div className="people">{people.map(p=><Author key={p.slug||'demo'+p.index} person={p}/>)}</div>
+      {directory&&<a href="#profile">Manage your visibility in My Profile</a>}
+    </section>}
+    {!directory&&term&&['Contribution','Issue'].map(kind=><section key={kind}>
+      <h2>{kind==='Issue'?'Issue reports':'Contribution posts'}</h2>
+      <PublicActivity city={city} type={kind} sort={sort} term={term} demos={examples.some(row=>row.type===kind&&matches(row,term))}/>
+      <div className="action-grid"><Examples type={kind} city={city} sort={sort} term={term}/></div>
+    </section>)}
+    {!nearby&&<>
       <div className="story-filters" role="group" aria-label="Community activity">
         {['Contribution','Issue'].map(t=><button key={t} aria-pressed={type===t} onClick={()=>filter(t)}>{t==='Contribution'?'Conservation contributions':'Issue reports'}</button>)}
       </div>
@@ -170,19 +199,10 @@ export default function Directory(){
       <p className="demo-disclosure"><Badge/> Simulations in Delhi and Bengaluru · Videos are featured for illustration, not evidence.</p>
       <div className="action-grid"><Examples featured={false} type={type} city={city} sort={sort}/></div>
     </>}
-    <h2 ref={directory}>Public profiles</h2>
-    {!members?<p>{members===false?'Member directory unavailable.':<Loader/>}</p>:!members.length?<p>No public profiles here yet.</p>:
-      <div className="people">{members.map(p=><Author key={p.slug} person={p}/>)}</div>}
-    <a href="#profile">Manage your visibility in My Profile</a>
-    {city&&<>
-      <h2>Demo / simulated · Delhi and Bengaluru</h2>
-      <div className="people">{nearby&&demoPeople.map(p=><Author key={p.index} person={p}/>)}</div>
-
-    </>}
   </main>;
 }
 
-function PublicActivity({city,type,sort}){
+function PublicActivity({city,type,sort,term="",demos}){
   const [rows,set]=useState(null);
   const issues=type==='Issue';
   useEffect(()=>{
@@ -195,11 +215,11 @@ function PublicActivity({city,type,sort}){
     return ()=>{active=false;remove()};
   },[city,issues]);
   if(!rows)return <p role="status">{rows===null?<Loader/>:'Public activity unavailable.'}</p>;
-  const visible=ranked(rows,sort);
-  if(!visible.length)return null;
+  const visible=ranked(rows,sort).filter(row=>matches(row,term));
+  if(!visible.length)return term&&!demos?<p>No matching posts.</p>:null;
   return <div className="action-grid">
     {visible.map(row=>issues?<article className="real-post" key={row.lat+','+row.lon}>
-      <b><Trash2 size={18}/> Delhi · Approximate area {row.lat}° N, {row.lon}° E</b>
+      <b>{Object.keys(row.counts).some(k=>k.includes("illegal dumping"))?<Truck size={18}/>:<Trash2 size={18}/>} Delhi · Approximate area {row.lat}° N, {row.lon}° E</b>
       {Object.entries(row.counts).map(([label,count])=><p key={label}>{label} · {count}</p>)}
       {row.targets?.map(t=><div key={t.key} style={{display:"flow-root"}}><PostMenu id={t.key} owned={t.mine}/>{t.title}</div>)}
       <small>Grouped location · not an incident address</small>

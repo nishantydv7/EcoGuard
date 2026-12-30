@@ -140,7 +140,7 @@ export function Contributions({onDelete,compact=false,admin=false,resource,grid=
       {!admin&&!resource&&item.status==='withdrawn'&&<PostMenu id={'contribution:'+item._id} owned
         label={'Archived post actions: '+(item.title||item.category||'Contribution')+' '+item.date}
         onDelete={()=>{select(null);show(list=>list.filter(row=>row._id!==item._id));onDelete?.()}}/>}
-      <button onClick={()=>select(item)} aria-haspopup="dialog">
+      <button className={item.photos?.length?undefined:"text-tile"} onClick={()=>select(item)} aria-haspopup="dialog">
         {item.photos?.[0]?<img loading="lazy" alt="" src={'/api/contributions/'+item._id+'/photos/'+item.photos[0].name}/>:<Camera aria-hidden="true"/>}
         <span className="activity-status">{item.status==='withdrawn'?'Archived':item.status}{(item.demo!==false||item.status!=='approved')&&' · Private'}</span>
         <span className="activity-title">{item.title||item.category||"Contribution"}</span>

@@ -1,5 +1,5 @@
 import {usePosts} from './Visibility';
-import {PublicProfile} from './DemoCommunity';
+import {StoryDialog} from './DemoCommunity';
 import {useEffect,useState} from 'react';
 import L from 'leaflet';
 import {request} from './Citizen';
@@ -51,15 +51,16 @@ export default function ReportLayer({api,city}){
     }
     for(const row of issues){
       const title='Demo / simulated · '+row.author.name+' · '+row.area;
-      const icon=L.divIcon({className:'example-pin',html:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg><span>Demo</span>',iconSize:[54,25]});
+      const path=row.scene==='street'?'M2 5h12v12H2zM14 9h4l4 5v3h-8M5 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0M16 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0':'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7';
+      const icon=L.divIcon({className:'example-pin',html:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="'+path+'"/></svg><span>Demo</span>',iconSize:[54,25]});
       const marker=L.marker(row.position,{title,icon,zIndexOffset:1600}).addTo(layer);
       marker.getElement().setAttribute('aria-label',title);
-      marker.on('click',()=>select(row.author));
+      marker.on('click',()=>select(row));
       marker.getElement().onkeydown=e=>{
         if(e.key==='Enter'||e.key===' '){
           e.preventDefault();
           e.stopPropagation();
-          select(row.author);
+          select(row);
         }
       };
     }
@@ -91,7 +92,7 @@ export default function ReportLayer({api,city}){
     return cleanup;
   },[enabled,api,city,examples,version]);
   return <div className="layer">
-    {person&&<PublicProfile person={person} close={()=>select(null)}/>}
+    {person&&<StoryDialog row={person} close={()=>select(null)}/>}
     <label><input type="checkbox" checked={enabled} onChange={e=>toggle(e.target.checked)}/> Citizen reports</label>
     {enabled&&<div role="status">{notice}<br/>Approximate areas · All dates<br/>Purple pins: Demo / simulated<br/><a href="#community">Community</a></div>}
   </div>;

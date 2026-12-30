@@ -57,3 +57,10 @@ body:has(.dedicated-chat){overflow:hidden;padding:0}
 .dedicated-chat textarea{resize:none;flex:1;min-width:0;line-height:1.4;margin:0;color:inherit}
 .inbox.dedicated-chat form button{flex:none;color:white;background:#086748}
 .chat-decisions,.dedicated-chat p{text-align:center}
+
+.inbox .chat-bar{padding:8px max(6px,env(safe-area-inset-right)) 8px max(6px,env(safe-area-inset-left))}
+.chat-bar h1{min-width:0;line-height:1.35}
+.inbox .chat-bar a{align-self:center}
+.inbox.dedicated-chat form textarea{box-sizing:border-box;height:44px;line-height:22px;padding:10px 12px;border-radius:16px}
+.inbox.dedicated-chat form button{margin:0;width:44px;height:44px;place-items:center;border-radius:50%}
+@media(max-width:390px){.inbox .chat-bar{gap:3px}.inbox .chat-bar h1{font-size:15px}}

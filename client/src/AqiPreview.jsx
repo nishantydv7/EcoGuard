@@ -54,9 +54,10 @@ export function AqiGauge({reading}){
   </div>;
 }
 
-export default function AqiPreview({stationId,refreshMs}){
+export function useDemoBucket(refreshMs,enabled){
   const [bucket,setBucket]=useState(()=>Math.floor(Date.now()/refreshMs));
   useEffect(()=>{
+    if(!enabled)return;
     let timer;
     // Align to shared wall-clock buckets, not the moment a profile opened.
     function sync(){
@@ -71,7 +72,11 @@ export default function AqiPreview({stationId,refreshMs}){
       clearTimeout(timer);
       document.removeEventListener('visibilitychange',sync);
     };
-  },[refreshMs]);
+  },[refreshMs,enabled]);
+  return bucket;
+}
+
+export default function AqiPreview({stationId,bucket}){
   return <section className="index-preview" aria-label="Simulated AQI preview">
     <div className="index-title">Indian AQI preview <span>0 – 500</span></div>
     <AqiGauge reading={mockAqi(stationId,bucket)}/>

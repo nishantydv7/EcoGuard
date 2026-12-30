@@ -30,7 +30,7 @@ function LocationSelector({city,change}){
         {locations.map(({state,cities})=>{
           const available = cities.some(supported);
           return <option key={state} value={state} disabled={!available}>
-            {available ? state : `${state} (${cities.map(city=>city.name).join(', ')}) — Data not available yet`}
+            {available ? (state.startsWith("National Capital")?"NCT of Delhi":state) : `${state} (${cities.map(city=>city.name).join(', ')}) — Data not available yet`}
           </option>;
         })}
       </select>
@@ -86,7 +86,7 @@ function Explorer({city,change,mapped,summary,initial}){
   const [selected,select] = useState(null);
   const [medium,setMedium]=useState('Air');
   const wet=medium==='Water';
-  const [mode,setMode]=useState("Historical");
+  const [mode,setMode]=useState("Live");
   const online=!wet&&mode==="Live";
   const live=useLiveAir(online,city);
   const [metric,pick]=useState('AQI'),[order,sort]=useState('default');
@@ -113,6 +113,8 @@ function Explorer({city,change,mapped,summary,initial}){
   },[air,selected,active]);
   // Tour preview uses the loaded day without changing map selection or requesting data.
   const detail=active || (previewing && results.find(s=>air?.get(s.id)?.AQI!=null));
+  const suggestions=<AreaSearch key={mode} bucket={live.bucket} text={online?live.query:query} set={online?live.search:setQuery} city={city} area={area} choose={chooseArea} nearest={nearby} date={online?null:date} loading={online?!live.data:day.loading}
+        openStation={station=>online?live.choose(station.id):select(station)}/>;
   return <main className="workspace">
     <StationMap city={city} range={summary.range} live={online?live:null} water={wet?water:null} air={air} stations={mapped} visible={visible} metric={metric} selected={active} select={select}
       area={!wet&&area} nearby={nearby} clearArea={()=>setArea(null)}/>
@@ -129,13 +131,11 @@ function Explorer({city,change,mapped,summary,initial}){
             {m==='Air'?<Wind size={15}/>:<Droplet size={15}/>}{m}</button>)}
         </div>
         {wet?<span>{city==='Delhi'?'Annual statistics':'Historical samples'}</span>:<div role="group" aria-label="Air data source">
-          {['Historical','Live'].map(label=><button key={label} aria-pressed={mode===label} onClick={()=>{select(null);setMode(label)}}>{label}</button>)}
+          {['Live','Historical'].map(label=><button key={label} aria-pressed={mode===label} onClick={()=>{select(null);setMode(label)}}>{label}</button>)}
         </div>}
       </div>
-      {!wet&&<AreaSearch city={city} area={area} choose={chooseArea} nearest={nearby} date={online?null:date} loading={online?!live.data:day.loading}
-        openStation={station=>online?live.choose(station.id):select(station)}/>}
-      {wet?<WaterPanel water={water}/>:online?<LivePanel live={live}/>:<>
-      <MapFilters query={query} search={setQuery} description={(air?available.length+'/'+mapped.length+' stations with data':'Checking coverage')+' · '+date+' · '+(metric==='AQI'?'Calculated AQI':metric)}>
+      {wet?<WaterPanel water={water}/>:online?<LivePanel suggestions={suggestions} live={live}/>:<>
+      <MapFilters suggestions={suggestions} query={query} search={setQuery} description={(air?available.length+'/'+mapped.length+' stations with data':'Checking coverage')+' · '+date+' · '+(metric==='AQI'?'Calculated AQI':metric)}>
         <label>Reading<select value={metric} onChange={e=>pick(e.target.value)}>
           {['AQI','PM2.5','PM10','CO','O3','SO2','NO2'].map(m=><option value={m} key={m}>{m==='O3'?'Ozone (O3)':m}</option>)}
         </select></label>
@@ -148,12 +148,13 @@ function Explorer({city,change,mapped,summary,initial}){
       <div className="history" aria-live="polite">
         {!valid ? 'Choose a date within '+summary.range.join(' – ') :
           day.loading ? <Loader/> : day.error ? <Failure retry={day.retry}/> : <>
-            {available.length>0&&<p>{[...air.values()].filter(r=>r.AQI!=null).length} calculated AQIs · missing AQI doesn’t rule out pollutant readings</p>}
+            {!query.trim()&&available.length>0&&<p>{[...air.values()].filter(r=>r.AQI!=null).length} calculated AQIs · missing AQI doesn’t rule out pollutant readings</p>}
             {!available.length && <div className="archive-gap"><strong>{air.size?'No valid daily readings on this date.':'No OpenAQ station records on this date.'}</strong>
               <p>Missing data does not mean clean air.</p>
               <button disabled={!latest} onClick={()=>{select(null);setQuery('');setDate(latest)}}>Latest Available Date{latest?' · '+latest:''}</button></div>}
-            <p>{city} · <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> city reanalysis</p>
+            {!query.trim()&&<><p>{city} · <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> city reanalysis</p>
             {weather ? <p>{weather.temperatureMeanC ?? 'Data unavailable'} °C · {weather.humidityMeanPct?.toFixed(1) ?? 'Data unavailable'}% RH · Max wind {weather.windMax10mKmh ?? 'Data unavailable'} km/h</p> : 'Weather unavailable'}
+            </>}
           </>}
       </div>
       {detail && <AirProfile summary={summary} preview={previewing} station={detail} date={date} air={air} back={()=>{

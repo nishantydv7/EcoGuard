@@ -13,7 +13,7 @@ for(const row of examples){
   if(posts.has(id))throw Error('Duplicate simulated post');
   posts.set(id,row);
 }
-const issues={Khushi:14,Nidhi:12,Priya:16,Meera:25,Ajay:17,Dev:24,Ananya:19,Kavya:21,
+const issues={Harjit:12,Tara:14,Khushi:14,Nidhi:12,Priya:16,Meera:25,Ajay:17,Dev:24,Ananya:19,Kavya:21,
   Latha:16,Sneha:22,Rohan:12,Manoj:26,Ravi:18,Asha:14,Sunita:27,Geetha:20,Kabir:21,
   Arun:23,Prakash:28,Pragati:29};
 const activities={bins:0,paper:1,lake:2,birds:3,bags:4,park:5,compost:6,cups:7,tree:8};

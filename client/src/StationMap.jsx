@@ -79,7 +79,7 @@ export default function StationMap({city='Delhi',range,live,water,nature,station
     <div ref={container} className="map" aria-label={nature?city+' nature places':city+' monitoring stations'} role="region"/>
     {nature&&<NatureLayer api={api} {...nature}/>}
     {live&&<LiveLayer api={api} live={live}/>}
-    {area&&!selected&&!live?.active&&<AreaLayer api={api} area={area} position={nearby?.position} results={live?.results} metric={live?.type} numeric={live?.numeric}/>}
+    {area&&!selected&&!live?.active&&<AreaLayer api={api} area={area} position={nearby?.position} results={live?.results} metric={live?.type} numeric={live?.numeric} bucket={live?.bucket}/>}
     {water&&<WaterLayer api={api} water={water}/>}
     {!nature&&<ReportLayer city={city} api={api}/>}
     <div className="controls">
@@ -87,11 +87,11 @@ export default function StationMap({city='Delhi',range,live,water,nature,station
       <button title="Zoom out" onClick={()=>api.current.map.zoomOut()}><Minus/></button>
       <button title={nature?'Fit visible places':'Fit all stations'} onClick={()=>{clearArea?.();select?.(null);nature?.choose(null);live?.choose(null);water?.choose(null);(api.current.fitNature||api.current.fitLive||api.current.fitWater||api.current.reset)()}}><Scan size={21}/></button>
     </div>
-    <div className={water?'legend water-key':'legend'}>{nature?<Trees size={17}/>:water?<Droplet size={17}/>:<RadioTower size={17}/>}{nature?'Nature Explorer':water?(city==='Delhi'?'OGD · Annual water':'KSPCB · Water samples'):live?'CPCB · '+(live.data?.status||'Checking…'):failed?'Basemap unavailable':(metric==='AQI'?'Calculated AQI':metric)+' · '+range?.map(d=>d.slice(0,4)).join('–')}{(nature||water||live)&&failed?' · Map offline':''}</div>
+    <div className={water?'legend water-key':'legend'}>{nature?<Trees size={17}/>:water?<Droplet size={17}/>:<RadioTower size={17}/>}{nature?'Nature Explorer':water?(city==='Delhi'?'OGD · Annual water':'KSPCB · Water samples'):live?'Demo AQI colors • Not actual AQI':failed?'Basemap unavailable':(metric==='AQI'?'Calculated AQI':metric)+' · '+range?.map(d=>d.slice(0,4)).join('–')}{(nature||water||live)&&failed?' · Map offline':''}</div>
   </div>
 }
 
-function AreaLayer({api,area,position,results,metric,numeric}){
+function AreaLayer({api,area,position,results,metric,numeric,bucket}){
   useEffect(()=>{
     const {map,padding}=api.current;
     const group=L.layerGroup().addTo(map);
@@ -109,6 +109,6 @@ function AreaLayer({api,area,position,results,metric,numeric}){
     api.current.fitArea=fit;
     fit();
     return ()=>{delete api.current.fitArea;group.remove()};
-  },[api,area,position,results,metric,numeric]);
+  },[api,area,position,results,metric,numeric,bucket]);
   return null;
 }

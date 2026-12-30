@@ -482,8 +482,8 @@ test('demo community is a closed set of read-only persona fixtures, not user acc
     assert.equal(people.length,city==='Delhi'?13:12);
     for(const type of ['Contribution','Issue']){
       const rows=examples.filter(r=>r.type===type&&r.author.city===city);
-      assert.equal(rows.length,10);
-      assert.equal(new Set(rows.map(r=>r.text)).size,10);
+      assert.equal(rows.length,11);
+      assert.equal(new Set(rows.map(r=>r.text)).size,11);
       assert.ok(rows.every(r=>r.demo&&r.author.demo));
       if(city==='Delhi')assert.ok(rows.some(r=>r.author.name==='Pragati'));
     }
@@ -525,15 +525,16 @@ test('available-only air calendar excludes partial-only days and retains valid z
   }
 });
 
-test('community cards enrich the same 40 simulated activities without renaming people or creating accounts',async()=>{
+test('community cards enrich 44 simulated activities without renaming people or creating accounts',async()=>{
   const {demoPeople,examples}=await import('../../client/src/demoPeople.js');
   const activities=examples.filter(r=>r.type==='Contribution'||r.type==='Issue');
-  assert.equal(activities.length,40);
+  assert.equal(activities.length,44);
+  assert.equal(new Set(activities.map(r=>r.author)).size,25);
   const clips=activities.filter(r=>r.video);
   assert.deepEqual(clips.map(r=>r.video).sort(),['litter-report','nanaji','tree-care']);
   assert.equal(clips.find(r=>r.video==='nanaji').author.name,'Pragati');
   assert.equal(clips.filter(r=>r.type==='Issue')[0].video,'litter-report');
-  assert.equal(new Set(activities.map(r=>r.title)).size,40);
+  assert.equal(new Set(activities.map(r=>r.title)).size,44);
   assert.ok(activities.every(r=>r.demo&&r.status&&r.scene&&r.detail&&r.area&&r.date&&demoPeople.includes(r.author)));
   assert.ok(demoPeople.every(p=>!p.name.startsWith('Demo ')&&examples.some(r=>r.author===p)));
 });

@@ -1,7 +1,7 @@
 import {PostMenu} from './Visibility';
 import {Loader} from './PullRefresh';
 import ReportLocation from './ReportLocation';
-import {Leaf,TriangleAlert,Camera} from 'lucide-react';
+import {Leaf,TriangleAlert,Trash2,Truck,Camera} from 'lucide-react';
 import {request} from "./request";
 export {request};
 import {Contributions,Share} from "./Community";
@@ -62,7 +62,7 @@ export default function Citizen({page,account,refresh}){
           <a href="#home">Back to Home</a><a href="#login">Log in again</a></>}
   </section></main>;
   const title={share:'Share a Contribution',reports:'My Contributions',report:'Report an Issue',logout:'Log out'}[page];
-  return <main className={"page citizen submissions"+(page==="share"?" sharing":"")}>
+  return <main className={"page citizen submissions"+(page==="share"?" sharing":report?" reporting":"")}>
     <h1>{title}</h1>
     {error && <p role="alert">{error}</p>}
     {!account ? <p>Checking account…</p> : account.error ?
@@ -105,7 +105,7 @@ export function ReportCards({items,onDelete}){
           <PostMenu id={'report:'+item._id} owned={!item.synthetic} onDelete={()=>{
             setRemoved(ids=>[...ids,item._id]);onDelete?.(item._id);
           }}/>
-          <small><TriangleAlert size={17}/>{item.category} · {item.status==='withdrawn'?'Archived':item.status}</small><h2>{item.title}</h2>
+          <small>{item.category==="illegal dumping"?<Truck size={17}/>:<Trash2 size={17}/>}{item.category} · {item.status==='withdrawn'?'Archived':item.status}</small><h2>{item.title}</h2>
           {item.reviewReason && <p>Review: {item.reviewReason}</p>}
           <p>{item.description}</p>
           {item.location?.coordinates&&<p>Delhi · {item.location.coordinates.slice().reverse().join(", ")}</p>}{new Date(item.createdAt).toLocaleString()} · {item._id}

@@ -118,3 +118,14 @@ details.post-options[open]>summary{margin-left:auto;width:40px}
 .post-heading:has(details[open]){flex-wrap:wrap}
 .demo-clip{position:relative}
 .demo-clip .clip-loading{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%);pointer-events:none;padding:6px 12px;background:#10372eee;color:#e4fff4;border-radius:12px;font-size:13px;white-space:nowrap}
+
+.directory-page .community-find{display:flex;gap:8px;align-items:center;max-width:640px;margin:12px auto}
+.community-find input,.community-find button{font:inherit;min-height:42px;color:inherit;border:1px solid #719d90;border-radius:10px;padding:8px;background:transparent}
+.community-find input{flex:1;min-width:0;font-size:16px}
+.community-find button{font-size:14px;font-weight:650}
+.public-preview .preview-close{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%;margin:5px 5px -41px 0;z-index:4}
+.public-preview .profile-sky{display:grid;place-items:center;clear:none}
+.public-preview .profile-sky small{color:white}
+.public-preview .profile-sky img{position:absolute;inset:0;max-height:none;margin:0;object-fit:cover}
+.public-preview .profile-sky img[hidden]{display:none}
+.public-preview a.primary[href^="#messages"]{display:inline-flex;justify-content:center;padding:8px 17px;margin:6px 0;border-radius:12px;background:#12654d;color:white}

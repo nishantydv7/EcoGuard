@@ -136,3 +136,9 @@ html[data-theme=dark] .my-profile .profile-panel .profile-editor :is(label,legen
 .avatar-menu summary{display:grid;place-items:center;cursor:pointer;width:40px;height:40px;background:var(--field);border-radius:50%;color:var(--accent);list-style:none}
 .avatar-menu summary::-webkit-details-marker{display:none}
 .profile-editor .avatar-menu .photo-actions{position:absolute;top:100%;left:0;z-index:2;width:155px;display:grid;gap:0;padding:5px 12px;border:1px solid var(--stroke);border-radius:12px;background:var(--paper);box-shadow:var(--shadow)}
+
+.activity-grid .profile-tile:has(.text-tile){grid-column:1/-1}
+.activity-grid .profile-tile>button.text-tile{aspect-ratio:auto;display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-height:58px;padding:10px 44px 10px 12px;background:var(--soft,#d3eee2);color:var(--ink,#123a31)}
+.activity-grid .profile-tile>button.text-tile svg{display:none}
+.activity-grid .profile-tile>button.text-tile :is(.activity-title,.activity-status){position:static;clip-path:none;width:auto;height:auto;overflow-wrap:anywhere;white-space:normal}
+.activity-grid .profile-tile>button.text-tile .activity-title{background:none;color:inherit;padding:0}

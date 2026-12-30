@@ -42,11 +42,7 @@ html[data-theme=dark] .workspace aside :is(.measure,.measure strong,.measure svg
 html[data-theme=dark] .workspace aside input::placeholder{color:#b6d3c8}
 html[data-theme=dark] .workspace aside .water-help .dismiss{color:#114a40}
 
-.workspace .area-search{margin:10px 16px 0;flex:none;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
-.workspace .area-search label{display:flex;align-items:center;gap:7px;padding:0 10px;border:1px solid #70a896;border-radius:10px}
-.workspace .area-search label:focus-within{outline:2px solid #279c7d}
-.workspace .area-search input{margin:0;padding:9px 0;width:100%;min-width:0;border:0;background:transparent;color:inherit;font-size:16px}
-.area-search input::placeholder{color:inherit;opacity:.8}
+.workspace .area-search{margin:8px 0 0;flex:none;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
 .area-search small{display:block;font-size:12px;margin-top:4px}
 .area-search a{color:inherit;text-decoration:underline}
 .area-search p{margin:5px 0}
@@ -55,3 +51,31 @@ html[data-theme=dark] .workspace aside .water-help .dismiss{color:#114a40}
 .area-search button.area-clear{float:right;width:34px;text-align:center;font-size:21px;padding:0;border:0}
 .area-search button.area-station{display:inline;width:auto;padding:3px 0;border:0;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .area-search [aria-live]{background:#31ad8517;padding:10px;border-radius:10px}
+
+.workspace .filter-row input[type=search]{appearance:none;-webkit-appearance:none;box-shadow:none;border:1px solid #709b90;border-radius:10px;padding:9px 7px;font-size:16px}
+.workspace .filter-row input[type=search]:focus{outline:2px solid #259f81;outline-offset:1px;box-shadow:none}
+.workspace .filter-row:focus-within{outline:none;box-shadow:none}
+.area-search:empty{display:none}
+.area-search>b,.area-search [role=status]>b{display:block;margin:8px 0 4px}
+.workspace .live-pin{border:4px solid #00865d;box-shadow:0 0 0 1.5px white,0 2px 5px #0005}
+.live-profile .demo-value{text-align:center;font-size:18px;line-height:1.2}
+.live-profile .demo-value small{display:block;background:#d3f6e9;color:#124939;border-radius:5px;padding:2px 5px;font-size:12px;font-weight:700}
+.live-profile .live-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.live-grid [data-gas="PM2.5"]{--gas:#9859eb}
+.live-grid [data-gas=PM10]{--gas:#6366ec}
+.live-grid [data-gas=NH3]{--gas:#0ba38e}
+.live-grid [data-gas=CO]{--gas:#3686ed}
+.live-grid [data-gas=NO2]{--gas:#d99416}
+.live-grid [data-gas=SO2]{--gas:#e95980}
+.live-grid [data-gas=O3]{--gas:#04abc6}
+.workspace .live-grid .measure{height:100%;grid-template-columns:1fr;gap:5px;padding:10px;border:0;border-left:3px solid var(--gas);background:color-mix(in srgb,var(--gas) 12%,transparent);border-radius:9px}
+.workspace .live-grid .measure strong{text-align:left;font-size:18px}
+.workspace .live-grid .indicator{background:transparent;color:inherit;padding:0}
+.workspace .live-grid .measure:hover{background:color-mix(in srgb,var(--gas) 20%,transparent)}
+@media(max-width:390px){.workspace .filter-row button{padding:7px;gap:3px}.workspace .filter-row input[type=search]{letter-spacing:-.45px}.workspace .filter-row input::placeholder{font-size:14px}}
+
+html[data-theme=dark] .workspace aside .live-profile .water-row .demo-value small{color:#124939}
+.workspace .live-profile .water-row>span{min-width:0}
+.workspace .live-profile .live-value{max-width:30%;font-size:14px}
+.workspace .live-profile .live-value small{font-size:12px}
+.workspace .live-profile .area-search button{border-radius:5px}

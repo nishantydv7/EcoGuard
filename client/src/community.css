@@ -79,3 +79,7 @@ html[data-theme=dark] .moderation .tabs button[aria-pressed=true]{background:var
 .page.sharing .submission-tabs{margin:32px 0 16px;border-bottom:1px solid var(--stroke)}
 .page.sharing .submission-tabs button{flex:1;padding:12px 0;border:0;border-radius:0;border-bottom:3px solid transparent;background:none;color:var(--ink);font-size:clamp(13px,3.5vw,16px);font-weight:600}
 .page.sharing .submission-tabs button[aria-pressed=true]{color:var(--accent);border-color:currentColor}
+
+.page.citizen.reporting{max-width:720px;margin-inline:auto}
+.page.citizen.reporting>form{width:100%;max-width:640px;margin:16px auto}
+.page.citizen.reporting>h1{text-align:center}

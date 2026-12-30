@@ -117,7 +117,7 @@ function Thumbnail({place}){
   const [failed,set]=useState(false);
   return <div className="place-thumb">{photo&&!failed?
     <img src={'/places/'+photo.file+'.jpg'} alt="" title={photo.author+' · CC '+photo.license+' · Wikimedia Commons · cropped'} onError={()=>set(true)}/>:
-    <SymbolIcon category={place.category}/>}</div>;
+    <span className="place-missing"><SymbolIcon category={place.category}/>No photo</span>}</div>;
 }
 
 export function NaturePanel({nature}){

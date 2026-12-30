@@ -1,13 +1,15 @@
 import {Loader} from './PullRefresh';
 import {liveSort} from './liveSort';
 import MapFilters from './MapFilters';
-import AqiPreview from "./AqiPreview.jsx";
+import {mockAqi,bandFor} from './mockAqi';
+import AqiPreview,{useDemoBucket} from "./AqiPreview.jsx";
 import {useEffect,useMemo,useRef,useState} from 'react';
 import L from 'leaflet';
 import ReadingCard from './ReadingCard';
 import Sources from './Sources';
 import {describeLiveAir} from './airCriteria';
 
+const pollutantLabels={NH3:'NH₃',NO2:'NO₂',SO2:'SO₂',O3:'O₃'};
 const refreshMs=15*60000;
 const source='https://data.gov.in/resource/real-time-air-quality-index-various-locations';
 const time=value=>new Date(value).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})+' IST';
@@ -41,7 +43,8 @@ export function useLiveAir(enabled,city){
   const {rows,value}=useMemo(()=>liveSort(data?.stations||[],sort,type),[data,sort,type]);
   const numeric=sort==='high'||sort==='low';
   const results=useMemo(()=>data?.stations&&rows.filter(s=>s.name.toLowerCase().includes(query.trim().toLowerCase())),[rows,data,query]);
-  return {query,search,sort,order,type,pick,value,numeric,results,city,data,active:data?.stations?.find(s=>s.id===id),choose,retry:()=>{set(null);retry(n=>n+1)}};
+  const bucket=useDemoBucket(refreshMs,enabled);
+  return {bucket,query,search,sort,order,type,pick,value,numeric,results,city,data,active:data?.stations?.find(s=>s.id===id),choose,retry:()=>{set(null);retry(n=>n+1)}};
 }
 
 export function LiveLayer({api,live}){
@@ -56,9 +59,13 @@ export function LiveLayer({api,live}){
     };
     api.current.fitLive=fit;
     for(const station of stations||[]){
-      const title=station.name+(live.numeric?' · '+live.type+': '+(station.readings.find(r=>r.type===live.type)?.avg??'No reading available')+' (unit not supplied)':'')+' · '+(station.stale?'Stale or unavailable':data.status==='cached'?'Cached':'Reported')+' · '+time(station.updated);
-      const icon=L.divIcon({className:'water-pin live-pin'+(active===station?' current':''),iconSize:[30,30],html:station.stale?'–':'A'});
+      const demo=mockAqi(station.id,live.bucket);
+      const band=bandFor(demo.value);
+      const title=station.name+' · Demo AQI '+demo.value+' · '+band.name+' (simulated)'+(live.numeric?' · '+live.type+': '+(station.readings.find(r=>r.type===live.type)?.avg??'No reading available')+' (unit not supplied)':'')+' · '+(station.stale?'Stale or unavailable':data.status==='cached'?'Cached':'Reported')+' · '+time(station.updated);
+      const icon=L.divIcon({className:'water-pin live-pin'+(active===station?' current':''),iconSize:[30,30],html:''});
       const marker=L.marker(station.position,{title,icon}).addTo(group);
+      marker.getElement().style.backgroundColor=band.color;
+      marker.bindTooltip('Demo AQI: '+demo.value+' · '+band.name+' (simulated)');
       marker.getElement().setAttribute('aria-label',title);
       marker.on('click',()=>choose(station.id));
       marker.getElement().onkeydown=e=>{
@@ -72,11 +79,11 @@ export function LiveLayer({api,live}){
     map.on('click',clear);
     function clear(){choose(null)}
     return ()=>{map.off('click',clear);group.remove();delete api.current.fitLive};
-  },[api,active,stations,choose,data,live.type,live.numeric]);
+  },[api,active,stations,choose,data,live.type,live.numeric,live.bucket]);
   return null;
 }
 
-export function LivePanel({live}){
+export function LivePanel({live,suggestions}){
   const {data,active,choose,retry}=live;
   const {query,search,sort,order,type,pick,value,numeric,results}=live;
   const heading=useRef(null);
@@ -86,36 +93,34 @@ export function LivePanel({live}){
   },[active?.id]);
   return <section className="air-profile live-profile">
     <h2>{live.city} · CPCB feed</h2>
-    <div className="water-note" role="status">
+    {(!data||data.reason||!data.stations||data.status==='stale')&&<div className="water-note" role="status">
       {!data?<Loader/>:<>
         <b>{{recent:'Latest readings',cached:'Cached snapshot',stale:'Stale snapshot',unavailable:'Feed unavailable'}[data.status]}</b>
         {data.fetchedAt&&<><br/>Last updated {time(data.fetchedAt)}</>}
         {data.reason&&<> {messages[data.reason]}</>}
         {!data.stations&&<> <button onClick={retry}>Retry</button></>}
       </>}
-    </div>
+    </div>}
     {active?<article>
       <button className="live-back" onClick={()=>{choose(null);requestAnimationFrame(()=>input.current?.focus())}}>← All stations</button>
       <h2 tabIndex={-1} ref={heading}>{active.name}</h2>
-      <AqiPreview key={active.id} stationId={active.id} refreshMs={refreshMs}/>
+      <AqiPreview key={active.id} stationId={active.id} bucket={live.bucket}/>
       <h3 className="live-readings-title">Live CPCB pollutant readings</h3>
       <p>Last updated {time(active.updated)}<br/>{data.status==='cached'?'Cached snapshot':data.status==='stale'?'Stale snapshot':'Source snapshot'} · Not an official AQI</p>
-      <p className="water-note"><b>Reported averages · No severity ratings</b><br/>
-        OGD doesn’t specify units, averaging periods or whether these numbers are concentrations or AQI sub-indices.</p>
-      {active.readings.map(r=>{
+      <p>Card colors identify pollutants, not health risk. Tap for details.</p>
+      <div className="live-grid">{active.readings.map(r=>{
         const {meaning,...card}=describeLiveAir(r);
-        return <div key={r.type}>
-          <ReadingCard {...card} context={active.name+' · '+time(r.updated)}>
-            <p>{meaning}</p><p>Reported minimum: {r.min??'Unavailable'} · Maximum: {r.max??'Unavailable'}</p>
+        return <div key={r.type} data-gas={r.type}>
+          <ReadingCard {...card} name={pollutantLabels[r.type]||r.type} label={r.stale?"Stale · Unit not supplied":"Unit not supplied"} context={active.name+' · '+time(r.updated)}>
+            <p>{card.name} · {meaning}</p><p>Reported minimum: {r.min??'Unavailable'} · Maximum: {r.max??'Unavailable'}</p>
             <p>The time shown is the source update, not the averaging period. Without confirmed units, time windows and value type, these figures cannot be compared with pollution limits or assigned an AQI category.</p>
             <a href={source} target="_blank" rel="noreferrer">CPCB via OGD India ↗</a>
           </ReadingCard>
-          <small>Updated {time(r.updated)}</small>
         </div>;
-      })}
-    </article>:results&&<>
-      <details className="map-help"><summary>Map and sorting info</summary>A marks reporting stations. A dash means stale or missing data. Sorting compares the latest matching pollutant update. Older or missing values come last. Units and averaging times are not supplied. These are not AQI or safety rankings.</details>
-      <MapFilters {...{query,search,input}} description={results.length+' stations'+(numeric?' · '+type+' · '+(sort==='high'?'Highest first':'Lowest first'):'')}>
+      })}</div>
+    </article>:<>
+      <details className="map-help"><summary>Emerald ring = Live · Map info</summary>Emerald rings mean Live, not good air. Fill shows simulated Indian AQI only. Sorting compares the latest matching pollutant update. Older or missing values come last. Units and averaging times are not supplied. These are not AQI or safety rankings.</details>
+      <MapFilters suggestions={suggestions} {...{query,search,input}} description={(results?.length??0)+' stations'+(numeric?' · '+type+' · '+(sort==='high'?'Highest first':'Lowest first'):'')}>
         <label>Pollutant<select value={type} onChange={e=>{pick(e.target.value);if(!numeric)order("high")}}>
           {['PM2.5','PM10','NO2','SO2','CO','O3','NH3'].map(p=><option key={p}>{p}</option>)}
         </select></label>
@@ -124,14 +129,14 @@ export function LivePanel({live}){
           <option value="high">{type}: Highest to Lowest</option><option value="low">{type}: Lowest to Highest</option>
         </select></label>
       </MapFilters>
-      {!results.length&&<p>No matching stations.</p>}
-      {results.map(s=>{
+      {results&&!results.length&&<p>No matching stations.</p>}
+      {results?.map(s=>{
         const r=s.readings.find(item=>item.type===type);
         const available=Number.isFinite(r?.avg)&&r.avg>=0;
         return <button className="water-row" key={s.id} onClick={()=>choose(s.id)}>
-          <span>{s.name}<small>Last updated {time(numeric&&r?r.updated:s.updated)}</small></span>
+          <span>{s.name}{s.stale&&<small>Stale or unavailable</small>}</span>
           {numeric&&<strong className="live-value">{available?r.avg:'No reading available'}
-            {available&&<small>Unit not supplied{value(s)===null?' · Older update':''}</small>}</strong>}›
+            {available&&<small>Unit not supplied{value(s)===null?' · Older update':''}</small>}</strong>}<strong className="demo-value">{mockAqi(s.id,live.bucket).value}<small>Demo</small></strong>›
         </button>;
       })}
     </>}

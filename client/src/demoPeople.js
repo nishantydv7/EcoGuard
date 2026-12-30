@@ -40,6 +40,10 @@ const places={
 };
 const pictures={Khushi:0,Latha:1,Sunita:2,Prakash:3};
 const extra=[
+  ['Aarav','yamuna-park','Yamuna Biodiversity Park','Contribution','Joined a guided bird count and recorded the time spent observing from the trail.'],
+  ['Aditya','lalbagh','Lalbagh Botanical Garden','Contribution','Made a shared field journal of tree labels with my classmates, using sketches instead of collecting leaves.'],
+  ['Harjit',null,'Bhalswa Lake','Issue','A public bin near the walking route was full, with cups blowing towards the water.'],
+  ['Tara',null,'Sankey Tank','Issue','Food wrappers were scattered beside a bench on the walking path.'],
   ['Priya','bhalswa','Bhalswa Lake','Contribution','Helped prepare a sorting guide for a supervised lakeside cleanup.'],
   ['Sunita','lodhi','Lodhi Gardens','Contribution','Prepared a composting demonstration for a neighbourhood garden group.'],
   ['Dev','sanjay','Sanjay Lake','Contribution','Organised a bring-your-own-bottle walk along the lake path.'],

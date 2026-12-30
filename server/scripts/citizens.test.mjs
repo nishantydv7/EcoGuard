@@ -763,7 +763,7 @@ test('verified owner visibility: public surfaces, media, audit and restore',{ski
   await get(feed+'?feed=1','',401);
   const demo=await get(feed+'?feed=1');
   assert.equal(demo.manage,false);
-  assert.equal(demo.rows.filter(r=>r.postId).length,40);
+  assert.equal(demo.rows.filter(r=>r.postId).length,44);
   assert.equal((await get(feed,a)).manage,true);
   const picture=demo.rows.find(r=>r.type==='Issue'&&!r.video);
   const change=(key,hidden,cookie=a,status=200)=>call(path,{key,hidden},cookie,status);
@@ -833,7 +833,7 @@ test('verified owner visibility: public surfaces, media, audit and restore',{ski
   assert.deepEqual(await get('contributions/public/sanjay',b),[]);
   assert.deepEqual((await get('auth/community/fixture',b)).activities,[]);
   for(const cookie of [a,b,c])await get(photo,cookie,404);
-  assert.equal((await get(feed)).rows.filter(r=>r.postId).length,40);
+  assert.equal((await get(feed)).rows.filter(r=>r.postId).length,44);
 });
 
 test('own report withdrawal, combined feed and consented cover presets',{skip:!process.env.TEST_MONGODB_URI},async t=>{

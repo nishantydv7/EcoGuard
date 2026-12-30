@@ -172,3 +172,6 @@ html[data-theme=light] .explorer{
 .explorer .nature .community :is(.action-card,.example-card,article){color:inherit}
 .explorer .nature .community article :is(.open-story,.author-link,strong,p,small,figcaption){color:inherit}
 .explorer .nature .community article .open-story b{color:var(--mint)}
+
+.explorer .place-row>span small{color:inherit;opacity:1;font-size:13px;line-height:1.4}
+.place-missing{display:grid;justify-items:center;gap:3px;color:#e2fff3;font-size:11px}
