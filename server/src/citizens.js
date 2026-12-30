@@ -93,7 +93,7 @@ export async function citizens({db,client},secret,adminId=process.env.ADMIN_USER
   const projection={email:1,details:1,cover:1,createdAt:1,name:1,published:1,avatar:1,_id:0};
   const account=(req,user)=>user?{email:user.email,role:role(req.session.userId),
     ...(user.createdAt?{joined:user.createdAt}:{}),...(user.details?{details:user.details}:{}),...(user.cover?{cover:user.cover}:{}),
-    ...(user.published?{community:{alias:user.published.alias,city:user.published.city,shareAvatar:!!user.published.avatar}}:{}),
+    ...(user.published?{community:{alias:user.published.alias,city:user.published.city,shareReports:!!user.published.shareReports,shareAvatar:!!user.published.avatar}}:{}),
     name:user.name??'',avatar:user.avatar??null}:{email:null,role:'citizen'};
   router.get('/auth/me',async(req,res)=>{
     const user=req.session.userId && await users.findOne({_id:new ObjectId(req.session.userId)},{projection});
@@ -105,10 +105,12 @@ export async function citizens({db,client},secret,adminId=process.env.ADMIN_USER
   },throttle,express.json({limit:'6mb',inflate:false}),async(req,res)=>{
     const body=req.body??{};
     const name=text(body.name);
-    if(!name || name.length>60 || /[\x00-\x1f\x7f]/.test(name) ||
+    if((!name&&!(body.name===''&&(body.community===null||body.community?.alias===''))) || name.length>60 || /[\x00-\x1f\x7f]/.test(name) ||
        Object.keys(body).some(key=>!['name','photo','community','details','cover'].includes(key)))
       return res.status(400).json({error:'Use a display name of 1–60 characters.'});
     const update={$set:{name}};
+    if(body.details?.shareDetails&&/@|https?:\/\/|www\.|\d{7,}/i.test([body.details.bio,body.details.interests].join(' ')))
+      return res.status(400).json({error:'Remove contact details from your public bio and interests.'});
     const uploads=[body.photo,body.cover].filter(Boolean);
     if(uploads.length&&!await req.charge('uploads',uploads.length,Buffer.byteLength(JSON.stringify(uploads))))return;
     if(body.details!==undefined){
@@ -131,12 +133,13 @@ export async function citizens({db,client},secret,adminId=process.env.ADMIN_USER
         update.$set.avatar='data:image/jpeg;base64,'+photo.bytes.toString('base64');
       }catch{return res.status(400).json({error:'Choose a valid JPG or PNG up to 2 MB and 16 megapixels.'})}
     }
-    if(body.community===null)update.$unset={...update.$unset,published:1};
+    if(body.community===null){update.$unset={...update.$unset,published:1};update.$set.profileOptOut=true;}
     else if(body.community!==undefined){
       const current=await users.findOne({_id:new ObjectId(req.session.userId)},{projection});
       const profile=publication(body.community,current?.published,body.photo===undefined?current?.avatar:update.$set.avatar);
-      if(!profile)return res.status(400).json({error:'Use a public name of up to 40 letters without contact details and a supported city.'});
+      if(!profile)return res.status(400).json({error:'Use a public name of up to 60 letters without contact details and a supported city.'});
       update.$set.published=profile;
+      update.$set.profileOptOut=false;
     }else if(body.photo!==undefined){
       update.$unset={...update.$unset,'published.avatar':1};
     }

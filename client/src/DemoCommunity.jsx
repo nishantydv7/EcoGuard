@@ -8,13 +8,13 @@ import ActivityArt from './ActivityArt';
 import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {PostMenu,usePosts} from './Visibility';
-import {Trash2,TriangleAlert,Flame,Waves,TreePine} from 'lucide-react';
+import {UserRound,Trash2,TriangleAlert,Flame,Waves,TreePine} from 'lucide-react';
 import {request} from './request';
 import './demo.css';
 
 function Portrait({person}){
   if(!person.demo)return person.avatar?<img loading="lazy" decoding="async" className="demo-face" src={person.avatar} alt=""/>:
-    <span className="demo-face" aria-hidden="true">{person.name[0]}</span>;
+    <span className="demo-face" aria-hidden="true">{person.name?.[0]||<UserRound size={18}/>}</span>;
   if(person.index===24)return <span className="demo-face" aria-hidden="true">P</span>;
   const {index}=person,extra=index>=20;
   const col=extra?2:4,rows=extra?2:5,i=index%20;
@@ -29,7 +29,7 @@ function Badge(){return <span className="sim-badge">Demo</span>}
 function Story({row}){
   return <>
     {row.demo&&row.title&&<><h3>{row.title}</h3><ActivityArt row={row} expanded/></>}
-    <small>{row.demo?'Demo / simulated · ':''}{row.type} · {row.date} · {row.area}</small>
+    <small>{row.demo?'Demo / simulated · ':''}{[row.type,row.date,row.area].filter(Boolean).join(' · ')}</small>
     <p>{row.text}</p>
     {row.demo&&row.detail&&<><p>{row.detail}</p><strong>Simulated status · {row.status}</strong></>}
     {!row.title&&row.image!==undefined&&<figure className="example-image">
@@ -56,14 +56,13 @@ export function PublicProfile({person,close}){
     <button className="preview-close" onClick={()=>ref.current.close()}>Close</button>
     {!profile?<p role="status">{profile===false?'Profile no longer available.':<Loader/>}</p>:<>
       <div className="profile-sky">{profile.cover&&<img src={profile.cover} alt=""/>}</div>
-      <Portrait person={profile}/><h2>{profile.name} {profile.demo&&<Badge/>}</h2>
+      <Portrait person={profile}/><h2>{profile.name||'Name not set'} {profile.demo&&<Badge/>}</h2>
       <ProfileInfo bio={profile.bio} interests={profile.interests} joined={profile.joined}
-        counts={profile.demo?null:{contributions:profile.activities.filter(a=>a.type==='Contribution').length,reviews:profile.activities.filter(a=>a.type==='Visitor review').length}}/>
+        counts={profile.demo?null:{reports:profile.activities.filter(a=>a.type==='Issue').length,contributions:profile.activities.filter(a=>a.type==='Contribution').length,reviews:profile.activities.filter(a=>a.type==='Visitor review').length}}/>
       {!profile.demo&&profile.slug&&<ChatLink slug={profile.slug}/>}
       <small>{profile.city||'City not shared'} · {profile.demo?(profile.index===24?'Demo / simulated':'Demo / simulated · AI portrait'):'Public profile'}</small>
       {['Contribution','Visitor review','Issue'].map((type,i)=>{
         const rows=profile.activities.filter(row=>row.type===type);
-        if(!profile.demo&&type==='Issue')return null;
         return <section key={type}><h3>{['Contributions','Visitor reviews','Reports'][i]}</h3>
           {!rows.length&&<p>No public entries.</p>}
           {rows.map((row,n)=><article key={n}><PostMenu id={row.postId} owned={row.mine}/><Story row={row}/></article>)}
@@ -78,7 +77,7 @@ export function Author({person}){
   if(!person)return null;
   return <>
     <button className="author-link" aria-haspopup="dialog" onClick={()=>set(true)}>
-      <Portrait person={person}/><span>{person.name}</span>{person.demo&&<Badge/>}
+      <Portrait person={person}/><span>{person.name||'Name not set'}</span>{person.demo&&<Badge/>}
     </button>
     {open&&<PublicProfile person={person} close={()=>set(false)}/>}
   </>;
@@ -127,13 +126,12 @@ export default function Directory(){
   const directory=useRef(null);
   const [nearby,show]=useState(false);
   useEffect(()=>{
-    if(!examples.length&&!error)return;
     const observer=new IntersectionObserver(([entry])=>{
       if(entry.isIntersecting){show(true);observer.disconnect()}
     },{rootMargin:'700px'});
     observer.observe(directory.current);
     return ()=>observer.disconnect();
-  },[examples,error]);
+  },[]);
   const sort='Priority';
   const hasClip=examples.some(r=>r.video&&r.type===type);
   const intro=useRef(null);

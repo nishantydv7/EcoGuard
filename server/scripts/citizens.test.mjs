@@ -210,7 +210,7 @@ test('isolated contributions: ownership, sanitization, moderation and publicatio
   await call(img,undefined,other);
   const visible=(await call(gallery,undefined,other)).data;
   assert.equal(visible.length,1);
-  assert.deepEqual(Object.keys(visible[0]).sort(),['_id','caption','category','date','photos']);
+  assert.deepEqual(Object.keys(visible[0]).sort(),['_id','author','caption','category','date','photos']);
   assert.deepEqual((await call('contributions/public/bhalswa',undefined,other)).data,[]);
   await call(path+'/'+id+'/withdraw',{},other,404);
   await review(id,'removed');
@@ -307,7 +307,7 @@ test('private profile editing, avatar validation and cross-session persistence',
     {photo:{...photo,name:'avatar.jpg'}},{photo:{...photo,bytes:'AAAA'}},{photo:{...photo,bytes:'a'.repeat(2796208)}}])
     await call(path,{name:'Owner',...fields},owner,400);
   const saved=(await call(path,{name:'  Green Citizen ',photo},owner)).data;
-  assert.deepEqual(Object.keys(saved).sort(),['avatar','email','joined','name','role']);
+  assert.deepEqual(Object.keys(saved).sort(),['avatar','community','email','joined','name','role']);
   assert.equal(saved.name,'Green Citizen');
   const meta=await sharp(Buffer.from(saved.avatar.split(',')[1],'base64')).metadata();
   assert.deepEqual([meta.format,meta.width,meta.height,meta.exif],['jpeg',160,160,undefined]);
@@ -354,7 +354,9 @@ test('nature reviews require independent moderation and never publish demos or o
     await call(path,{status:'approved'},b,403);
     await call(path,{status:item.text==='Reject'?'rejected':'approved'},a,item.own?409:200);
   }
-  assert.deepEqual(await visible(),[note]);
+  const [{author,...review}]=await visible();
+  assert.deepEqual(review,note);
+  assert.deepEqual(Object.keys(author).sort(),['avatar','city','name','slug']);
   assert.deepEqual((await call('reviews/sanjay',undefined,b)).data,[]);
   const genuine=queue.find(r=>!r.demo&&!r.own&&r.text===note.text);
   await call('admin/reviews/'+genuine._id,{status:'removed'},a);
@@ -437,12 +439,31 @@ test('public community requires consent, redacts private account data and follow
   const credentials={email:'private-member@example.org',password:randomBytes(20).toString('hex')};
   const owner=(await call('auth/register',credentials,'',201)).cookie;
   const { _id:ownerId }=await db.collection('users').findOne({email:credentials.email});
+  const all=async()=> (await call('auth/community?city=all',undefined,owner)).data;
+  const [basic]=await all();
+  assert.deepEqual(basic,{name:'',city:'',avatar:null,slug:basic.slug});
+  assert.ok(basic.slug&&basic.slug!==String(ownerId));
+  const publicPath='auth/community/'+basic.slug;
+  const example={ownerId,status:'verified',category:'garbage',title:'secret',createdAt:new Date(),history:[{status:'verified'}],location:{coordinates:[77,28]}};
+  await db.collection('citizenReports').insertMany([{}, {demo:true},{synthetic:true},{status:'pending'},{status:'rejected'},{history:[]}].map(v=>({...example,...v})));
+  const initial=(await call(publicPath,undefined,owner)).data;
+  assert.equal(initial.activities.length,1);
+  assert.equal(initial.activities[0].type,'Issue');
+  assert.doesNotMatch(JSON.stringify(initial),/secret|email|ownerId|coordinates|history|private-member|password|_id/);
+  const viewer=(await call('auth/register',{...credentials,email:'viewer@example.org'},'',201)).cookie;
+  await call('auth/profile',{name:'Viewer',community:null},viewer);
+  for(const flag of [{suspended:true},{verifiedAt:null},{demo:true}]){
+    await db.collection('users').updateOne({_id:ownerId},{$set:flag});
+    assert.deepEqual((await call('auth/community?city=all',undefined,viewer)).data,[]);
+    await call(publicPath,undefined,viewer,404);
+    await db.collection('users').updateOne({_id:ownerId},{$set:{verifiedAt:new Date(),suspended:false,demo:false}});
+  }
   const base={ownerId,resourceId:'cubbon',date:'2025-04-17',status:'approved',demo:false};
   const variants=[base,{...base,demo:true},...['pending','rejected','removed'].map(status=>({...base,status}))];
   await db.collection('natureReviews').insertMany(variants.map((row,i)=>({...row,text:i?'secret':'Park walk'})));
   await db.collection('contributions').insertMany(variants.map((row,i)=>({...row,caption:i?'secret':'Tree care',title:'secret',description:'secret',photos:[{name:i?'secret':'tree.jpg'}],permission:true,category:'Tree care'})));
   const path='auth/community?city=Bengaluru';
-  const alias={alias:'Green Neighbour',city:'Bengaluru',shareAvatar:false};
+  const alias={alias:'Green Neighbour',city:'Bengaluru',shareAvatar:false,shareReports:false};
   const publish=community=>({name:'secret',community});
   assert.deepEqual((await call(path,undefined,owner)).data,[]);
   await call('auth/profile',publish(alias),'',401);
@@ -452,6 +473,7 @@ test('public community requires consent, redacts private account data and follow
   await call('auth/profile',{...publish(alias),photo},owner);
   const [card]=(await call(path,undefined,owner)).data;
   assert.equal(card.name,alias.alias);
+  assert.deepEqual(await all(),[card]);
   assert.equal(card.avatar,null);
   assert.deepEqual((await call('auth/community?city=Delhi',undefined,owner)).data,[]);
   const profile='auth/community/'+card.slug;
@@ -474,6 +496,7 @@ test('public community requires consent, redacts private account data and follow
   assert.equal((await call(profile,undefined,owner)).data.activities.length,1);
   await call('auth/profile',publish(null),owner);
   await call(profile,undefined,owner,404);
+  assert.deepEqual(await all(),[]);
   assert.deepEqual((await call(path,undefined,owner)).data,[]);
   assert.equal((await call('contributions/public/cubbon',undefined,owner)).data[0].author,undefined);
 });
@@ -658,6 +681,7 @@ test('owner safety: strict roles, quotas, alerts, revocation and disposable dele
   const reason='Isolated test',path='safety/'+c.id;
   for(const u of [b,c]){
     await call('safety',undefined,u.cookie,403);
+    await call('safety/users',undefined,u.cookie,403);
     await call(path,{action:'suspend',reason},u.cookie,403);
   }
   await call('admin/reports',undefined,b.cookie);
@@ -693,6 +717,11 @@ test('owner safety: strict roles, quotas, alerts, revocation and disposable dele
   await call('safety/seen',{at:alert.at},a.cookie);
   assert.deepEqual((await call('notices',undefined,a.cookie)).data,[]);
   assert.deepEqual((await call('notices',undefined,b.cookie)).data,[]);
+  await call('safety/users',undefined,'',401);
+  const directory=(await call('safety/users',undefined,a.cookie)).data;
+  assert.equal(directory.total,3);
+  assert.equal(directory.users.find(row=>row.id===c.id).email,c.credentials.email);
+  assert.doesNotMatch(JSON.stringify(directory),/password|salt|sessionVersion|avatar/);
   const list=(await call('safety',undefined,a.cookie)).data;
   assert.equal(list.find(u=>u.id===c.id).reports,1);
   assert.doesNotMatch(JSON.stringify(list),/password|email|@example/);
@@ -819,7 +848,7 @@ test('own report withdrawal, combined feed and consented cover presets',{skip:!p
   for(const cover of ['/pine.webp','/terracotta.webp']){
     await call('auth/profile',{name:'Reader',cover,community,details},a);
     assert.equal((await call('auth/me',undefined,a)).data.cover,cover);
-    const [person]=(await call('auth/community?city=all',undefined,b)).data;
+    const person=(await call('auth/community?city=all',undefined,b)).data.find(p=>p.name==='Reader');
     const url='auth/community/'+person.slug;
     assert.equal((await call(url,undefined,b)).data.cover,undefined);
     await call('auth/profile',{name:'Reader',community,details:{...details,shareCover:true}},a);

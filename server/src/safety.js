@@ -51,14 +51,19 @@ export function safety(router,db,owner,role,check){
     next();
   });
   router.use('/safety',(req,res,next)=>owner(req)?next():reject(res,403,'Owner access required.'));
-  router.get('/safety',async(req,res)=>{
+  router.get(['/safety','/safety/users'],async(req,res)=>{
+    const directory=req.path.replace(/\/$/,'')==='/safety/users';
+    if(directory&&!req.canManageVisibility)return reject(res,403,'Verified owner required.');
+    res.set('Cache-Control','private, no-store');
     const since=new Date(Date.now()-7*86400000);
     const flags=await abuse.find({at:{$gte:since}},{projection:{reported:1,at:1}}).toArray();
-    const rows=await users.find({},{projection:{name:1,'published.alias':1,suspended:1,deleting:1,lastLimit:1,limitHits:1,verifiedAt:1}}).toArray();
-    res.json(rows.map(u=>({id:String(u._id),name:u.published?.alias||u.name||'Member',role:role(String(u._id)),
+    const rows=await users.find({},{projection:{...(directory?{email:1,username:1}:{}),name:1,'published.alias':1,suspended:1,deleting:1,lastLimit:1,limitHits:1,verifiedAt:1}}).toArray();
+    const entries=rows.map(u=>({id:String(u._id),name:u.published?.alias||u.name||'',
+      ...(directory?{email:u.email,username:u.username}:{}),role:role(String(u._id)),
       suspended:!!u.suspended,deleting:!!u.deleting,verified:!!u.verifiedAt,
       reports:flags.filter(f=>f.reported.equals(u._id)).length,
-      limit:u.lastLimit?.at>=since?u.lastLimit:null})));
+      limit:u.lastLimit?.at>=since?u.lastLimit:null}));
+    res.json(directory?{total:entries.length,users:entries}:entries);
   });
   router.post('/safety/seen',async(req,res)=>{
     const at=new Date(req.body?.at);

@@ -8,11 +8,11 @@ import {Contributions,encode} from './Community';
 import {ReportCards,request} from './Citizen';
 import './profile.css';
 
-const displayName=user=>user.name||user.email.split('@')[0].slice(0,60);
+const displayName=user=>user.community?.alias||user.name||'Name not set';
 
 function Avatar({user,src=user.avatar}){
-  const initials=displayName(user).split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('').toUpperCase();
-  return <span className="avatar" aria-hidden="true">{src?<img src={src} alt=""/>:initials}</span>;
+  const initials=(user.community?.alias||user.name||'').split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('').toUpperCase();
+  return <span className="avatar" aria-hidden="true">{src?<img src={src} alt=""/>:initials||<UserRound size={20}/>}</span>;
 }
 
 export function AccountMenu({account,unread}){
@@ -60,7 +60,7 @@ function ProfileHeader({account,refresh,revision}){
 function Editor({account,refresh,dialog,onClose}){
   const [publish,setPublish]=useState(!!account.community);
   const [shareAvatar,setShareAvatar]=useState(account.community?.shareAvatar??false);
-  const [name,setName]=useState(displayName(account));
+  const [name,setName]=useState(account.community?.alias??account.name??'');
   const [cover,setCover]=useState(undefined);
   const [shareCover,allowCover]=useState(!!account.details?.shareCover);
   const banner=cover===undefined?account.cover:cover?.preview;
@@ -94,10 +94,10 @@ function Editor({account,refresh,dialog,onClose}){
     setBusy(true);setError('');
     try{
       const fields=new FormData(event.currentTarget);
-      const community=publish?{alias:fields.get('alias'),city:fields.get('city'),shareAvatar:!!preview&&shareAvatar}:null;
+      const community=publish?{alias:name.trim(),city:fields.get('city'),shareReports:fields.has('shareReports'),shareAvatar:!!preview&&shareAvatar}:null;
       const details={bio:fields.get('bio'),interests:fields.get('interests'),city:fields.get('privateCity'),
         shareDetails:publish&&fields.has('shareDetails'),shareCover:publish&&!!banner&&shareCover};
-      const updated=await request('auth/profile',{name,community,details,cover:cover===null?null:cover?.upload,photo:photo===null?null:photo?.upload});
+      const updated=await request('auth/profile',{name:name.trim(),community,details,cover:cover===null?null:cover?.upload,photo:photo===null?null:photo?.upload});
       if(!mounted.current)return;
       refresh(updated);dialog.current.close();
     }catch(err){setError(err.message)}finally{setBusy(false)}
@@ -119,7 +119,7 @@ function Editor({account,refresh,dialog,onClose}){
       </details>
       <small>JPG or PNG · Up to 2 MB and 16 MP</small>
     </div>
-    <label>Display name<input required maxLength={60} autoComplete="name" disabled={busy} value={name} onChange={e=>setName(e.target.value)}/></label>
+    <label>Display name<input maxLength={60} autoComplete="name" disabled={busy} value={name} onChange={e=>setName(e.target.value)}/></label>
     <label>Cover photo · JPG or PNG, 2 MB / 16 MP maximum<input type="file" accept="image/jpeg,image/png" disabled={busy} onChange={e=>choose(e,true)}/></label>
     <div className="banner-options" role="group" aria-label="Choose cover artwork">
       {['/pine.webp','/terracotta.webp'].map((src,i)=><button type="button" disabled={busy} key={src}
@@ -134,8 +134,8 @@ function Editor({account,refresh,dialog,onClose}){
       <legend>Community visibility</legend>
       <label><input type="checkbox" checked={publish} onChange={e=>setPublish(e.target.checked)}/> Show a public profile</label>
       {publish&&<>
-        <p>Visitors can link your approved public reviews, contributions and permitted photos to this name, including past activity. Reports remain anonymous.</p>
-        <label>Public display name<input name="alias" required maxLength={40} defaultValue={account.community?.alias||''}/></label>
+        <p>Your display name, approved contributions, permitted photos and public reviews appear in Community. Leave the name blank to show no name.</p>
+        <label><input type="checkbox" name="shareReports" defaultChecked={account.community?.shareReports}/> Show verified reports (category, date and status only)</label>
         <label>Public city<select name="city" defaultValue={account.community?.city||''}><option value="">Not shared</option><option>Delhi</option><option>Bengaluru</option></select></label>
         <label><input type="checkbox" name="shareDetails" defaultChecked={account.details?.shareDetails}/> Share bio, interests and join month. Leave out contact details.</label>
         {banner&&<label><input type="checkbox" checked={shareCover} onChange={e=>allowCover(e.target.checked)}/> Share cover photo</label>}
@@ -147,7 +147,7 @@ function Editor({account,refresh,dialog,onClose}){
     <p role="status">{photo!==undefined?'Photo preview · Save changes to apply.':''}</p>
     <div className="edit-actions">
       <button type="button" disabled={busy} onClick={()=>dialog.current.close()}>Cancel</button>
-      <button className="primary" disabled={busy||!name.trim()}>{busy?'Please wait…':'Save Changes'}</button>
+      <button className="primary" disabled={busy}>{busy?'Please wait…':'Save Changes'}</button>
     </div>
     </form>
   </dialog>;

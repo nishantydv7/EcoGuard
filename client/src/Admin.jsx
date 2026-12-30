@@ -48,7 +48,7 @@ function Queue({owner,safety}){
     <h1>{owner?"Owner":"Admin"} dashboard</h1>
     <div className="tabs" style={{flexWrap:"wrap"}}><button aria-pressed={queue==="reports"} onClick={()=>switchQueue("reports")}>Issue reports</button><button aria-pressed={queue==="contributions"} onClick={()=>switchQueue("contributions")}>Contributions</button>{manage&&<button aria-pressed={queue==="hidden"} onClick={()=>switchQueue("hidden")}>Hidden posts</button>}{owner&&<><button aria-pressed={queue==="safety"} onClick={()=>switchQueue("safety")}>Safety &amp; Users</button><button aria-pressed={queue==="summary"} onClick={()=>switchQueue("summary")}>Place summaries</button><button aria-pressed={queue==="reviews"} onClick={()=>switchQueue("reviews")}>Visitor reviews</button></>}</div>
     {owner&&error&&<p role="alert">Post visibility unavailable. Refresh to retry.</p>}
-    {queue==="hidden"?(manage&&<HiddenPosts/>):queue==="safety"?<Safety/>:queue==="reviews"?<VisitorReviews admin/>:queue==="summary"?<SummaryAdmin/>:queue==="contributions"?<Contributions admin/>:<>
+    {queue==="hidden"?(manage&&<HiddenPosts/>):queue==="safety"&&owner?<Safety/>:queue==="reviews"?<VisitorReviews admin/>:queue==="summary"?<SummaryAdmin/>:queue==="contributions"?<Contributions admin/>:<>
     <div className="filters queue-filters">
       <label>Status<select value={status} onChange={e=>setStatus(e.target.value)}>
         <option value="">All statuses</option>{['pending','verified','rejected','resolved'].map(s=><option key={s}>{s}</option>)}
@@ -85,9 +85,11 @@ function Queue({owner,safety}){
 
 function Safety(){
   const [rows,set]=useState([]),[notice,say]=useState('Loading…'),[busy,wait]=useState(false);
+  const [total,setTotal]=useState(null);
   const [selected,select]=useState(null),[action,choose]=useState('');
   async function load(){
-    const users=await request('safety');
+    const {users,total}=await request('safety/users');
+    setTotal(total);
     set(users.sort((a,b)=>b.reports-a.reports||Number(!!b.limit)-Number(!!a.limit)));
   }
   useEffect(()=>{load().then(()=>say('')).catch(e=>say(e.message))},[]);
@@ -101,11 +103,11 @@ function Safety(){
     }catch(err){say(err.message)}finally{wait(false)}
   }
   return <section className="safety">
-    <h2>Safety &amp; Users</h2>
+    <h2>Safety &amp; Users {total!==null&&<small>· {total} registered</small>}</h2>
     <p>Last seven days · Flags are not proof of abuse. No private messages are shown.</p>
     <p role="status">{notice}</p>
     {selected?<form key={selected.id} onSubmit={submit}>
-      <h3>{selected.name} · {selected.id.slice(-6)}</h3>
+      <h3>{selected.name||'Name not set'} · {selected.id}</h3>
       <label>Account action<select required value={action} onChange={e=>choose(e.target.value)}>
         <option value="">Choose…</option>
         {!selected.deleting&&<><option value={selected.suspended?'restore':'suspend'}>{selected.suspended?'Unsuspend':'Suspend'}</option>
@@ -121,8 +123,10 @@ function Safety(){
       <button className="primary" disabled={busy||!action}>{action==='delete'?'Delete permanently':'Apply action'}</button>
       <button type="button" disabled={busy} onClick={()=>select(null)}>Cancel</button>
     </form>:rows.map(row=><div key={row.id} className="chat-row">
-      <div><b>{row.name} · {row.id.slice(-6)}</b>
-        <small>{row.role} · {row.suspended?'Suspended':'Active'} · {row.verified?'Verified':'Unverified'}</small>
+      <div><b>{row.name||'Name not set'}</b>
+        <span>{row.email}</span><code>User ID: {row.id}</code>
+        {row.username&&<span>Username: {row.username}</span>}
+        <small>{row.role} · {row.deleting?'Deletion pending':row.suspended?'Suspended':'Active'} · {row.verified?'Verified':'Unverified'}</small>
         {row.reports>0&&<strong>Abuse reports: {row.reports}</strong>}
         {row.limit&&<small>{row.limit.kind} limit · {new Date(row.limit.at).toLocaleString()}</small>}
       </div>

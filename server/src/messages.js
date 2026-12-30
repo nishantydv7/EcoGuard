@@ -82,7 +82,7 @@ export async function messages(router,db,owner){
     if(!valid(peer)||!peer.allowRequests||!me.published||peer._id.equals(me._id))return res.json({});
     const existing=await threads.findOne({pair:pair(me._id,peer._id)},{projection:{state:1,blocked:1}});
     if(existing?.blocked.length||existing?.state==='declined')return res.json({});
-    res.json({name:peer.published.alias,avatar:peer.published.avatar,thread:existing?String(existing._id):null});
+    res.json({name:peer.published.alias||'Name not set',avatar:peer.published.avatar,thread:existing?String(existing._id):null});
   });
   router.post('/messages/request',async(req,res)=>{
     const {slug,text}=req.body??{}, me=req.me;

@@ -1,3 +1,4 @@
+import {basicProfile} from './publicProfiles.js';
 import {createHmac,randomInt,randomUUID} from 'node:crypto';
 import {ObjectId} from 'mongodb';
 import {rateLimit} from 'express-rate-limit';
@@ -90,7 +91,7 @@ export function verification(router,db,secret,signIn,{deliver=sendBrevo,now=Date
       await users.updateOne({_id:new ObjectId(owner),email},{$set:{verifiedAt}});
       return res.json({verified:true});
     }
-    const user={email,salt,passwordHash,createdAt:verifiedAt,verifiedAt,allowRequests:true};
+    const user={email,salt,passwordHash,createdAt:verifiedAt,verifiedAt,allowRequests:true,published:basicProfile()};
     try{await users.insertOne(user)}
     catch(e){if(e.code===11000)return res.status(409).json({error:'Email already registered.'});throw e}
     return signIn(req,res,user,201);

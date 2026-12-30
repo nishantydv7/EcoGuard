@@ -59,7 +59,7 @@ export default function Access({page,refresh,returnPage}){
     <Leaf aria-hidden="true" size={34}/>
     <h1>{verify?'Verify your email':register?'Create your account':'Log in'}</h1>
     {verify&&!pending?.challenge?<p>No verification in progress. <a href="#register">Start registration</a></p>:<>
-      <p>{verify?'Enter the six-digit code sent to your inbox. It expires in five minutes. Check spam too.':register?'We’ll email a code before activating your account.':'Welcome back to EcoGuard.'}</p>
+      <p>{verify?'Enter the six-digit code sent to your inbox. It expires in five minutes. Check spam too.':register?'We’ll email a verification code. Once verified, your basic profile is visible to signed-in members, including approved contributions, reviews and verified report summaries. Your email stays private. Change visibility in Edit Profile.':'Welcome back to EcoGuard.'}</p>
       <form onSubmit={submit}>
         {verify?<label htmlFor="email-code">Email code<input id="email-code" type="text" name="code" autoCapitalize="none" spellCheck={false} enterKeyHint="done" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6}/></label>:<>
           <label>Email<input name="email" type="email" required autoComplete="username"/></label>

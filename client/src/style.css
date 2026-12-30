@@ -534,3 +534,12 @@ html[data-theme=dark] dialog.delete-dialog{background:#133b32;color:#edfff6}
 .annual-parameters svg{color:#08705b}
 html[data-theme=dark] .annual-parameters>div{background:#163e34;color:#effff8}
 html[data-theme=dark] .annual-parameters svg{color:#96f0cf}
+
+.safety .chat-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--stroke)}
+.safety .chat-row>div{display:grid;gap:3px;font-size:14px}
+.safety .chat-row b{margin:0}
+.safety .chat-row code{font-size:12px;overflow-wrap:anywhere}
+.safety .chat-row button{flex:none;padding:9px 12px}
+.safety .chat-row small{color:var(--accent)}
+html[data-theme=dark] .directory-page .real-post>small{color:#bce8d8}
+@media(max-width:390px){.safety .chat-row{align-items:flex-start;flex-wrap:wrap}}
