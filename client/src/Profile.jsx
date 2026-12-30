@@ -24,6 +24,7 @@ export function AccountMenu({account,unread}){
     <div popover="auto" ref={menu} id="account-links" onClick={()=>menu.current.hidePopover()}
       onKeyDown={event=>{if(event.key==='Escape')menu.current.hidePopover()}}>
       <a href="#profile"><UserRound size={18}/>My Profile</a>
+      <a href="#reports"><ClipboardList size={18}/>My Contributions</a>
       <a href="#messages"><MessageCircle size={18}/>Messages{unread>0&&<b className="message-count" aria-label={unread+" unread"}>{unread}</b>}</a>
       {['owner','admin'].includes(account.role)&&<a href="#admin"><ShieldCheck size={16} aria-hidden="true"/>{account.role==='owner'?'Owner':'Admin'}</a>}
       <button className="theme-toggle" onClick={()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark')}>
@@ -50,7 +51,6 @@ function ProfileHeader({account,refresh,revision}){
       <button aria-haspopup="dialog" onClick={()=>{setSaved(false);setEditing(true)}}>Edit Profile</button></div>
     </div>
     <ProfileInfo {...account.details} joined={account.joined} counts={counts}/>
-    <a className="personal-actions"  href="#reports">My Contributions · Share or report an issue →</a>
     <p role="status">{saved?'Profile saved.':''}</p>
     {editing&&<Editor account={account} dialog={dialog} onClose={()=>setEditing(false)}
       refresh={updated=>{refresh(updated);setSaved(true)}}/>}

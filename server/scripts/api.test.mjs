@@ -509,3 +509,36 @@ test('bundled monitoring and overview preserve city, readings and coverage',asyn
     assert.deepEqual(overview.result,await json('analytics/air?city='+city+'&from=2025-01-01&to=2025-12-31&interval=monthly'));
   }
 });
+
+test('overview limits Atlas reads to the latest year, retries failures and reuses successful results',async t=>{
+  const date='2025-01-01',city='Delhi',stationId='OA1';
+  const summary={city,stations:1,range:['2017-01-01','2025-12-31'],years:{2025:{days:1}},stationDays:2,weatherDays:2};
+  const rows={historicalAirStations:[{stationId,location:true}],
+    historicalAir:[{date,stationId,readings:{AQI:42}}],historicalWeather:[{city,date}]};
+  const reads=[];
+  let unavailable=true;
+  const db={collection:name=>({
+    findOne:async()=>name==='historicalAirSummary'?summary:{date,source:'fixture'},
+    aggregate:()=>({toArray:async()=>[{_id:date}]}),
+    countDocuments:async()=>2,
+    find:query=>({
+      batchSize(){return this},
+      async toArray(){
+        if(name!=='historicalAirStations')reads.push(query);
+        if(name==='historicalAir'&&unavailable)throw Error('Temporary failure');
+        return rows[name];
+      }
+    })
+  })};
+  const app=express().use(historyRouter(db)).listen(0,'127.0.0.1');
+  await once(app,'listening');
+  t.after(()=>app.close());
+  const open=()=>fetch('http://127.0.0.1:'+app.address().port+'/analytics/overview');
+  assert.equal((await open()).status,503);
+  unavailable=false;
+  const first=await (await open()).json();
+  assert.equal(first.result.summary.AQI.avg,42);
+  assert.deepEqual(await (await open()).json(),first);
+  assert.equal(reads.length,4);
+  for(const query of reads)assert.deepEqual(query,{city,date:{$gte:date,$lte:'2025-12-31'}});
+});

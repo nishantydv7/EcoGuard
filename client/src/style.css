@@ -466,7 +466,6 @@ html[data-theme=light] .dock a[aria-current]{background:#cef5e5;color:#064f38}
 }
 
 /* Compact destinations and shared loading feedback */
-#root header.compact-nav>:is(.primary,.updates){visibility:hidden;pointer-events:none}
 #root header .updates{order:0;margin-left:auto}
 #root header .updates~.primary{order:1;margin-left:0}
 #root header :is(.account-toggle,.header-login){order:2}
@@ -493,8 +492,8 @@ html[data-theme=light] .dock a[aria-current]{background:#cef5e5;color:#064f38}
 .page:is(.analytics,.directory-page) .city-head h1{font-size:clamp(20px,4.6vw,28px);line-height:1.2;margin:0}
 @media(min-width:951px){html{scrollbar-gutter:stable}}
 @media(max-width:950px){
- #root header.compact-nav{display:flex;position:absolute;top:20px;right:5%;width:40px;height:40px;padding:0;background:none;border:0;box-shadow:none}
- #root header.compact-nav>:is(.brand,nav,.primary,.updates){display:none}
+ #root header.compact-nav{display:flex;position:absolute;top:20px;right:5%;width:84px;gap:4px;height:40px;padding:0;background:none;border:0;box-shadow:none}
+ #root header.compact-nav>:is(.brand,nav){display:none}
  .page.analytics .city-head .city-picker{grid-column:1/-1;grid-row:2;justify-self:end}
  #root header.compact-nav #account-links{top:64px}
 }

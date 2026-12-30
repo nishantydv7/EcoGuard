@@ -63,6 +63,31 @@ async function metadata(db,city){
     weatherSource:first.source,weatherRange:[first.date,last.date]}};
 }
 
+// The landing view needs one calendar year, not the entire monitoring archive.
+async function overviewYear(db,city,info){
+  const {summary}=info,year=summary.range[1].slice(0,4);
+  const query={city,date:{$gte:year+'-01-01',$lte:year+'-12-31'}};
+  const airRows=db.collection('historicalAir'),weatherRows=db.collection('historicalWeather');
+  const [air,weather,airCount,weatherCount]=await Promise.all([
+    airRows.find(query,{projection:{_id:0,date:1,stationId:1,readings:1}}).batchSize(4000).toArray(),
+    weatherRows.find(query,{projection:{_id:0,date:1,city:1,temperatureMeanC:1,humidityMeanPct:1,windMax10mKmh:1}}).toArray(),
+    airRows.countDocuments({city}),weatherRows.countDocuments({city})
+  ]);
+  if(airCount!==summary.stationDays||weatherCount!==summary.weatherDays||air.length!==summary.years[year].days)
+    throw Error('Incomplete collection');
+  air.sort((a,b)=>a.date.localeCompare(b.date)||Number(a.stationId.slice(2))-Number(b.stationId.slice(2)));
+  weather.sort((a,b)=>a.date.localeCompare(b.date));
+  return {...info,air,weather};
+}
+
+function overview(data){
+  const {stations,summary}=data,year=summary.range[1].slice(0,4);
+  const from=year+'-01-01',to=year+'-12-31';
+  const result=analyze(data,from,to,stations.map(s=>s.stationId),'monthly');
+  result.insight=insight(summary.city,'Air',from+'/'+to,result);
+  return {summary,stations,result};
+}
+
 export function historyRouter(db) {
   const meta=new Map(),calendars=new Map();
   const getMeta=city=>{
@@ -71,6 +96,28 @@ export function historyRouter(db) {
   };
   const router = Router();
   const cache=new Map();
+  // Same immutable snapshot lifetime as the full city cache. Never cache failures.
+  const overviews=new Map();
+  router.get('/analytics/overview',async(req,res)=>{
+    const city=req.query.city??'Delhi';
+    if(!['Delhi','Bengaluru'].includes(city))return res.status(400).json({error:'Unsupported city'});
+    if(!overviews.has(city)){
+      const data=cache.get(city)??(db?getMeta(city).then(info=>overviewYear(db,city,info)):fullCity(city));
+      overviews.set(city,data.then(overview).catch(error=>{
+        overviews.delete(city);
+        throw error;
+      }));
+    }
+    try{res.json(await overviews.get(city))}
+    catch{res.status(503).json({error:'Historical data unavailable.'})}
+  });
+  function fullCity(city){
+    if(!cache.has(city))cache.set(city,loadCity(db,city).catch(error=>{
+      cache.delete(city);
+      throw error;
+    }));
+    return cache.get(city);
+  }
   router.use(async(req,res,next)=>{
     const city=req.query.city??'Delhi';
     if(!['Delhi','Bengaluru'].includes(city))return res.status(400).json({error:'Unsupported city'});
@@ -115,11 +162,7 @@ export function historyRouter(db) {
         }
       }catch{return res.status(503).json({error:'Historical data unavailable.'})}
     }
-    if(!cache.has(city))cache.set(city,loadCity(db,city).catch(error=>{
-      cache.delete(city);
-      throw error;
-    }));
-    try{res.locals.history=await cache.get(city)}
+    try{res.locals.history=await fullCity(city)}
     catch{return res.status(503).json({error:'Historical data unavailable.'})}
     next();
   });
@@ -159,14 +202,6 @@ export function historyRouter(db) {
   router.get('/analytics/metadata',(req,res)=>{
     const {summary,stations}=res.locals.history;
     res.json({summary,stations});
-  });
-  router.get('/analytics/overview',(req,res)=>{
-    const data=res.locals.history;
-    const {stations,summary}=data,year=summary.range[1].slice(0,4);
-    const from=year+'-01-01',to=year+'-12-31';
-    const result=analyze(data,from,to,stations.map(s=>s.stationId),'monthly');
-    result.insight=insight(summary.city,'Air',from+'/'+to,result);
-    res.json({summary,stations,result});
   });
   router.get('/analytics/air',(req,res)=>{
     const data=res.locals.history;

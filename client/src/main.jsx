@@ -79,7 +79,7 @@ function App(){
     if(account?.email)request("notices").then(rows=>{if(active)store({account,rows})}).catch(()=>{if(active)store({account,rows:false})});
     else store(null);
     return ()=>{active=false};
-  },[account,revisionKey,route,panel==="updates"]);
+  },[account,revisionKey]);
   useEffect(()=>{
     if(!account?.email)return;
     const check=()=>{if(!document.hidden)refreshNotices()};
@@ -111,9 +111,9 @@ function App(){
     <header className={compact?"compact-nav":""}>
       <Brand/>
       <nav>{Object.entries(links).filter(([k])=>k!=='admin'||['admin','owner'].includes(account?.role)).map(([k,v])=>link(k,k==='admin'&&account.role==='admin'?'Admin':v))}</nav>
-      <button className="updates" aria-label={count?"Notifications, "+count+" unread":"Notifications"} aria-haspopup="dialog" onClick={()=>account?.email?setPanel('updates'):location.hash='#login'}><Bell size={21}/>{count>0&&<b>{count}</b>}</button>
+      <button className="updates" aria-label={count?"Notifications, "+count+" unread":"Notifications"} aria-haspopup="dialog" onClick={()=>{if(!account?.email){location.hash='#login';return}setPanel('updates');refreshNotices()}}><Bell size={21}/>{count>0&&<b>{count}</b>}</button>
       {!account?.email&&<a className="header-login" href="#login">Log in</a>}
-      <button className="primary" aria-label="Contribute" aria-haspopup="dialog" onClick={()=>account?.email?setPanel('create'):location.hash='#login'}><Plus size={18}/>Contribute</button>
+      {!compact&&<button className="primary" aria-label="Contribute" aria-haspopup="dialog" onClick={()=>account?.email?setPanel('create'):location.hash='#login'}><Plus size={18}/>Contribute</button>}
       {account?.email&&<AccountMenu account={account} unread={messageCount}/>}
     </header>
     <nav className="dock" aria-label="Primary">
