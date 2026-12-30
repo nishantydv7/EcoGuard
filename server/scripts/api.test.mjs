@@ -397,6 +397,47 @@ test('Bengaluru Explorer: city isolation, profile sources and credited local pho
   }
 });
 
+test('Weather uses indexed city/year reads, shares requests and retries transient failures',async t=>{
+  const queries=[];
+  let incomplete=true,offline=true;
+  const db={collection(name){
+    if(name==='historicalAirSummary')return {findOne:async()=>({weatherDays:2})};
+    assert.equal(name,'historicalWeather');
+    return {
+      countDocuments:async()=>incomplete?1:2,
+      findOne:async(_,opts)=>({date:opts.sort.date===1?'2024-01-01':'2025-12-31'}),
+      find(query){return {async toArray(){
+        queries.push(query);
+        if(offline)throw Error('temporary');
+        return [{city:query.city,date:query.date.$gte,temperatureMeanC:query.city==='Delhi'?0:21}];
+      }}}
+    };
+  }};
+  const app=express().use(historyRouter(db)).listen(0,'127.0.0.1');
+  await once(app,'listening');
+  t.after(()=>app.close());
+  const open=path=>fetch('http://127.0.0.1:'+app.address().port+'/analytics/weather'+path);
+  assert.equal((await open('/range')).status,503);
+  incomplete=false;
+  assert.deepEqual(await (await open('/range')).json(),{weatherRange:['2024-01-01','2025-12-31']});
+  for(const q of ['','?year=2023','?year=2026','?year=bad','?year=2025&city=Unknown'])
+    assert.equal((await open(q)).status,400);
+  assert.equal(queries.length,0);
+  assert.equal((await open('?year=2025')).status,503);
+  offline=false;
+  for(const city of ['Delhi','Bengaluru']){
+    const read=async()=> (await open('?year=2025&city='+city)).json();
+    const [a,b]=await Promise.all([read(),read()]);
+    assert.deepEqual(a,b);
+    assert.deepEqual(await read(),a);
+    assert.equal(a.city,city);
+    assert.equal(a.months[0].temperatureMeanC.avg,city==='Delhi'?0:21);
+    assert.equal(a.months[1].temperatureMeanC.avg,null);
+    assert.deepEqual(queries.at(-1),{city,date:{$gte:'2025-01-01',$lte:'2025-12-31'}});
+  }
+  assert.equal(queries.length,3);
+});
+
 test('weather analytics retain air-gap years, isolate cities and show observed days',async()=>{
   const {weatherYear}=await import('../src/intelligence.js');
   for(const city of ['Delhi','Bengaluru']){

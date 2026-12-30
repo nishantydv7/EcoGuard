@@ -118,6 +118,58 @@ export function historyRouter(db) {
     }));
     return cache.get(city);
   }
+  // Avoid the station/AQI aggregation even for the Weather year selector.
+  const ranges=new Map(),weatherYears=new Map(),localWeather=new Map();
+  function localRows(city){
+    if(process.env.NODE_ENV==='production')throw Error('Atlas required');
+    if(!localWeather.has(city))localWeather.set(city,load(city,'weather'));
+    return localWeather.get(city);
+  }
+  async function weatherRange(city){
+    if(!db){
+      const rows=localRows(city);
+      return [rows[0].date,rows.at(-1).date];
+    }
+    const rows=db.collection('historicalWeather');
+    const edge=date=>rows.findOne({city},{sort:{date},projection:{date:1,_id:0}});
+    const [first,last,count,summary]=await Promise.all([
+      edge(1),edge(-1),rows.countDocuments({city}),
+      db.collection('historicalAirSummary').findOne({city},{projection:{weatherDays:1}})
+    ]);
+    if(!first||!last||count!==summary?.weatherDays)throw Error('Incomplete weather collection');
+    return [first.date,last.date];
+  }
+  async function annualWeather(city,year){
+    const rows=db?await db.collection('historicalWeather').find(
+      {city,date:{$gte:year+'-01-01',$lte:year+'-12-31'}},
+      {projection:{_id:0,city:1,date:1,temperatureMeanC:1,humidityMeanPct:1,windMax10mKmh:1},sort:{date:1}}
+    ).toArray():localRows(city);
+    return weatherYear(rows,city,year);
+  }
+  // Share pending reads for this immutable snapshot, never cache failures.
+  function cached(map,key,read){
+    if(!map.has(key))map.set(key,read().catch(error=>{map.delete(key);throw error}));
+    return map.get(key);
+  }
+  async function withWeatherRange(req,res,next){
+    const city=req.query.city??'Delhi';
+    if(!['Delhi','Bengaluru'].includes(city))return res.status(400).json({error:'Unsupported city'});
+    try{
+      res.locals.weatherRange=await cached(ranges,city,()=>weatherRange(city));
+      next();
+    }catch{res.status(503).json({error:'Historical data unavailable.'})}
+  }
+  router.get('/analytics/weather/range',withWeatherRange,(req,res)=>res.json({weatherRange:res.locals.weatherRange}));
+  router.get('/analytics/weather',withWeatherRange,async(req,res)=>{
+    const {city='Delhi',year}=req.query;
+    const [first,last]=res.locals.weatherRange;
+    if(typeof year!=='string'||!/^\d{4}$/.test(year)||year<first.slice(0,4)||year>last.slice(0,4))
+      return res.status(400).json({error:'Choose a valid weather year.'});
+    try{
+      const result=await cached(weatherYears,city+':'+year,()=>annualWeather(city,year));
+      res.json({...result,insight:insight(city,'Weather',year,result)});
+    }catch{res.status(503).json({error:'Historical data unavailable.'})}
+  });
   router.use(async(req,res,next)=>{
     const city=req.query.city??'Delhi';
     if(!['Delhi','Bengaluru'].includes(city))return res.status(400).json({error:'Unsupported city'});
@@ -190,14 +242,6 @@ export function historyRouter(db) {
     res.json(Object.fromEntries(Object.keys(days).sort().map(d=>[d,days[d]])));
   });
 
-  router.get('/analytics/weather',(req,res)=>{
-    const {weather,summary}=res.locals.history;
-    const {year}=req.query;
-    if(typeof year!=='string'||!/^\d{4}$/.test(year)||year<summary.weatherRange[0].slice(0,4)||year>summary.weatherRange[1].slice(0,4))
-      return res.status(400).json({error:'Choose a valid weather year.'});
-    const result=weatherYear(weather,summary.city,year);
-    res.json({...result,insight:insight(summary.city,'Weather',year,result)});
-  });
 
   router.get('/analytics/metadata',(req,res)=>{
     const {summary,stations}=res.locals.history;

@@ -339,7 +339,7 @@ function Brief({item}){
 }
 
 function Weather({city,simple}){
-  const [summary,notice]=useStats('summary');
+  const [summary,notice]=useStats('analytics/weather/range');
   return notice||<WeatherPeriod simple={simple} city={city} range={summary.weatherRange}/>;
 }
 
