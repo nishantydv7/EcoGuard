@@ -1,3 +1,4 @@
+import {ensureReady} from './login';
 import {Loader} from './PullRefresh';
 import './theme';
 import {PostProvider} from './Visibility';
@@ -49,7 +50,7 @@ function App(){
       return;
     }
     setAccount(null);
-    request('auth/me').catch(e=>({error:e.message})).then(user=>{
+    ensureReady().then(()=>revision.current===current?request('auth/me'):null).catch(e=>({error:e.message})).then(user=>{
       if(revision.current===current)setAccount(user);
     });
   }

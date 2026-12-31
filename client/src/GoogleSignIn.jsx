@@ -1,3 +1,4 @@
+import {ensureReady} from './login';
 import {useEffect,useRef,useState} from 'react';
 
 let loading;
@@ -17,11 +18,17 @@ export default function GoogleSignIn({register,busy,onCredential}){
   const target=useRef(null),callback=useRef(null);
   callback.current=busy?null:onCredential;
   const [state,set]=useState('loading');
+  // Don't let a late anonymous nonce cookie replace a successful login session.
+  const defer=busy&&state==='loading';
   useEffect(()=>{
+    if(defer)return;
     let active=true;
+    const controller=new AbortController();
     const el=target.current;
     async function start(){
-      const response=await fetch('/api/auth/google/config',{signal:AbortSignal.timeout(15000)});
+      await ensureReady();
+      if(!active||!callback.current)return;
+      const response=await fetch('/api/auth/google/config',{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])});
       if(!response.ok)throw Error();
       const {clientId}=await response.json();
       if(!active||!clientId)return;
@@ -36,8 +43,8 @@ export default function GoogleSignIn({register,busy,onCredential}){
       set('ready');
     }
     start().catch(()=>{if(active)set('failed')});
-    return ()=>{active=false;el.replaceChildren()};
-  },[register]);
+    return ()=>{active=false;controller.abort();el.replaceChildren()};
+  },[register,defer]);
   return <div className="google-access">
     {state==='ready'&&<small>or</small>}
     <div ref={target} inert={busy}/>

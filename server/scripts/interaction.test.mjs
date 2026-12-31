@@ -3,34 +3,37 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import {once} from 'node:events';
 import {ObjectId} from 'mongodb';
-import {login} from '../../client/src/login.js';
+import {login,createReadiness} from '../../client/src/login.js';
 import {publicProfiles} from '../src/publicProfiles.js';
 import {messages} from '../src/messages.js';
 
 test('login waits out an idle service and sends credentials exactly once',async()=>{
   const calls=[];
-  const user=await login({},new AbortController().signal,()=>calls.push('ready'),async path=>{
+  const send=async path=>{
     calls.push(path);
     if(calls.length===1)throw new TypeError('network');
     if(calls.length===2)return new Response('',{status:503});
     return Response.json(path.endsWith('health')?{status:'ok'}:{email:'fixture@example.invalid'});
-  },async()=>{});
+  };
+  const user=await login({},new AbortController().signal,()=>calls.push('ready'),send,createReadiness(send,async()=>{}));
   assert.ok(user.email);
   assert.deepEqual(calls,['/api/health','/api/health','/api/health','ready','/api/auth/login']);
 });
 test('offline readiness never posts; invalid credentials and lost responses are distinct',async()=>{
   let count=0;
-  await assert.rejects(login({},new AbortController().signal,()=>assert.fail(),async()=>{
+  const offline=createReadiness(async()=>{
     count++;throw new Error();
-  },async()=>{}),/offline/);
-  assert.equal(count,4);
+  },async()=>{});
+  await assert.rejects(login({},new AbortController().signal,()=>assert.fail(),assert.fail,offline),/offline/);
+  assert.equal(count,12);
   for(const status of [401,502]){
     let posts=0;
-    await assert.rejects(login({},new AbortController().signal,()=>{},async path=>{
+    const send=async path=>{
       if(path.endsWith('health'))return Response.json({status:'ok'});
       posts++;
       return Response.json({error:'Incorrect email or password.'},{status});
-    }),status===401?/Incorrect email/:/temporarily unavailable/);
+    };
+    await assert.rejects(login({},new AbortController().signal,()=>{},send,createReadiness(send)),status===401?/Incorrect email/:/temporarily unavailable/);
     assert.equal(posts,1);
   }
 });
@@ -64,4 +67,49 @@ test('public banner opt-in and private chat actions use only authorized fixture 
   assert.ok(abuse.reported.equals(peer)&&!JSON.stringify(abuse).includes('private fixture'));
   assert.equal((await action(id,'block')).status,200);
   assert.equal((await action(peer,'send')).status,403);
+});
+
+test('Home, account lookup and pending login share one wake-up; warm login skips probes',async()=>{
+  let release,now=0,gets=0,posts=0;
+  const cold=new Promise(resolve=>{release=resolve});
+  const send=async(path,options)=>{
+    if(path==='/api/health'){
+      gets++;
+      await cold;
+      return Response.json({status:'ok'});
+    }
+    posts++;
+    assert.equal(options.method,'POST');
+    assert.deepEqual(JSON.parse(options.body),{email:'fixture@example.invalid'});
+    return Response.json({email:'fixture@example.invalid'});
+  };
+  const check=createReadiness(send,assert.fail,()=>now);
+  const opening=check();
+  assert.equal(check(),opening);
+  const submit=()=>login({email:'fixture@example.invalid'},new AbortController().signal,()=>{},send,check);
+  const first=submit();
+  assert.equal(posts,0);
+  release();
+  await first;
+  assert.deepEqual([gets,posts],[1,1]);
+  await submit();
+  assert.deepEqual([gets,posts],[1,2]);
+  now+=31000;
+  await check();
+  assert.equal(gets,2);
+});
+
+test('slow wake continues once at 60 seconds; cancellation cannot post',async()=>{
+  let now=0,posts=0;
+  const check=createReadiness(async()=>{
+    now=Math.min(60000,now+12000);
+    return Response.json({status:now>=60000?'ok':'unavailable'});
+  },async ms=>{now+=ms},()=>now);
+  const controller=new AbortController();
+  const send=async()=>{posts++;return Response.json({email:'fixture@example.invalid'})};
+  const cancelled=login({},controller.signal,assert.fail,send,check);
+  controller.abort();
+  await Promise.all([assert.rejects(cancelled,{name:'AbortError'}),login({},new AbortController().signal,()=>{},send,check)]);
+  assert.equal(posts,1);
+  assert.ok(now>=60000&&now<=72000);
 });

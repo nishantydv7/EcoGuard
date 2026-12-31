@@ -67,8 +67,15 @@ export default function Access({page,refresh,returnPage}){
       if(page==='login'){
         const controller=new AbortController();
         pendingLogin.current=controller;
-        say('Connecting to EcoGuard…');
-        result=await login(body,controller.signal,()=>say('Signing in…'));
+        const timer=setTimeout(()=>say(<>
+          <span aria-hidden="true" className="leaf-loader"><Leaf size={18}/></span>
+          EcoGuard is starting up. The first login after inactivity may take 30–60 seconds. Please wait.
+        </>),1000);
+        const stop=()=>clearTimeout(timer);
+        controller.signal.addEventListener('abort',stop,{once:true});
+        try{
+          result=await login(body,controller.signal,()=>{stop();say('Signing in…')});
+        }finally{stop()}
         if(controller.signal.aborted)return;
       }else result=await request('auth/'+page,body);
       if(register)return begin(result,false,returnPage);

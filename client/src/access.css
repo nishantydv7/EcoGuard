@@ -37,3 +37,5 @@
 .google-access>div{display:flex;justify-content:center;max-width:100%}
 .google-access small{display:block;font-size:13px;line-height:1.4;margin:12px 0}
 .google-access>div:not(:empty){margin-bottom:14px}
+.access form [role=status]:has(.leaf-loader){display:flex;align-items:center;gap:8px;text-align:left;margin:8px 0 12px;font-size:14px;color:var(--secondary-text,#48635a)}
+.access form .leaf-loader{flex:none;width:20px;height:20px}
