@@ -133,7 +133,8 @@ function App(){
       {link('nature',links.nature)}{link('analytics',links.analytics)}
     </nav>
     {panel&&<Sheet items={items} refresh={refreshNotices} key={panel+account?.email} create={panel==='create'} signedIn={!!account?.email} close={()=>setPanel(null)}/>}
-    <PostProvider page={page} key={page+account?.email}>
+    {/* Checking and signed-out are the same anonymous identity. Keep a pending form mounted. */}
+    <PostProvider page={page} key={page+(account?.email??'')}>
     {page==="messages"?<Messages key={route+account.email} query={query} incoming={messageCount} refresh={refreshNotices}/>:page==="checking"?<main className="page" role="status">{account?.error?<>{account.error} <button onClick={()=>refresh()}>Retry</button></>:<Loader/>}</main>:page==='profile'?<Profile key={account?.email} account={account} refresh={refresh}/>:page==='admin'?<Admin key={route} account={account} safety={query==="safety"}/>:page==='map'||page==='nature'?<Account.Provider value={account}>{page==='nature'?<NaturePage/>:<MapPage/>}</Account.Provider>:['login','register','verify-email'].includes(page)?<Access key={route} {...{page,refresh,returnPage}}/>:['logout','reports','report','share'].includes(page)?<Account.Provider value={account}><Citizen key={page+account?.email} page={page} account={account} refresh={refresh}/></Account.Provider>:<Pages page={page} key={page}/>}
     </PostProvider>
   </>;
