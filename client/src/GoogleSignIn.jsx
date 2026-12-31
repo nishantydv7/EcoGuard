@@ -39,7 +39,7 @@ export default function GoogleSignIn({register,busy,onCredential}){
       gis.initialize({client_id:clientId,nonce,ux_mode:'popup',auto_select:false,
         callback:({credential})=>{if(active&&credential)callback.current?.(credential)}});
       gis.renderButton(el,{type:'standard',theme:document.documentElement.dataset.theme==='dark'?'filled_black':'outline',
-        size:'large',text:register?'signup_with':'signin_with',shape:'pill',width:Math.min(320,el.clientWidth)});
+        size:'large',text:register?'signup_with':'signin_with',shape:'pill',width:el.clientWidth});
       set('ready');
     }
     start().catch(()=>{if(active)set('failed')});

@@ -35,6 +35,9 @@
 .signout a{padding:12px;border-radius:24px;border:1px solid currentColor;margin-top:12px}
 .signout a:hover{text-decoration:none;background:#51b28d22}
 .google-access>div{display:flex;justify-content:center;max-width:100%}
+/* GIS supplies its own dark button. Match its light iframe canvas so WebKit
+   keeps the space around the pill transparent instead of painting it white. */
+.google-access iframe{color-scheme:light;background:transparent}
 .google-access small{display:block;font-size:13px;line-height:1.4;margin:12px 0}
 .google-access>div:not(:empty){margin-bottom:14px}
 .access form [role=status]:has(.leaf-loader){display:flex;align-items:center;gap:8px;text-align:left;margin:8px 0 12px;font-size:14px;color:var(--secondary-text,#48635a)}
